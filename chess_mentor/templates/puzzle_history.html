@@ -6,77 +6,77 @@
 {% if not current_cycle %}
   <h2>Historial de entrenamiento</h2>
   <p class="muted">No hay ciclos de entrenamiento registrados.</p>
-  <a href="{% url 'get_puzzle' %}" role="button">Comenzar entrenamiento</a>
+  <a href="{% url 'get_puzzle' %}" class="btn">Comenzar entrenamiento</a>
 {% else %}
 
 <h2>Historial de entrenamiento</h2>
 
-<nav class="cycle-navigation" aria-label="Navegación de ciclos">
+<nav class="cycle-nav" aria-label="Navegación de ciclos">
   {% if prev_cycle %}
-    <a href="{% url 'puzzle_history_cycle' prev_cycle.id %}" class="cycle-nav-link">&larr; Ciclo anterior</a>
+    <a href="{% url 'puzzle_history_cycle' prev_cycle.id %}" class="cycle-nav__link">&larr; Ciclo anterior</a>
   {% else %}
-    <span class="cycle-nav-link cycle-nav-link--inactive">&larr; Ciclo anterior</span>
+    <span class="cycle-nav__link cycle-nav__link--muted">&larr; Ciclo anterior</span>
   {% endif %}
 
-  <div class="cycle-info">
+  <div class="cycle-nav__info">
     <strong>
       Ciclo {{ current_cycle_index }} de {{ cycle_count }}
     </strong>
-    <span class="cycle-dates">
+    <span class="cycle-nav__dates">
       {{ current_cycle.start_date|date:"d M Y" }} &rarr; {{ current_cycle.end_date|date:"d M Y" }}
     </span>
     <progress
       value="{{ current_cycle.completed_puzzles }}"
       max="{{ current_cycle.total_puzzles }}"
-      class="progress-bar--cycle"
+     
     ></progress>
     <small>{{ current_cycle.completed_puzzles }} / {{ current_cycle.total_puzzles }} puzzles</small>
   </div>
 
   {% if next_cycle %}
-    <a href="{% url 'puzzle_history_cycle' next_cycle.id %}" class="cycle-nav-link">Ciclo siguiente &rarr;</a>
+    <a href="{% url 'puzzle_history_cycle' next_cycle.id %}" class="cycle-nav__link">Ciclo siguiente &rarr;</a>
   {% else %}
-    <span class="cycle-nav-link cycle-nav-link--inactive">Ciclo siguiente &rarr;</span>
+    <span class="cycle-nav__link cycle-nav__link--muted">Ciclo siguiente &rarr;</span>
   {% endif %}
 </nav>
 
-<div class="stats-container">
-  <div class="stat-box{% if puzzle_solved and puzzle_total %} stat-box--solved{% endif %}">
-    <div class="stat-box__label">Puzzles</div>
-    <div class="stat-box__value">{{ puzzle_total }}</div>
-    <div class="stat-box__percentage">{{ puzzle_pct|floatformat:1 }}%</div>
-    <div class="stat-box__subtext">{{ puzzle_solved }} resueltos</div>
+<div class="stats-grid">
+  <div class="stat{% if puzzle_solved and puzzle_total %} stat--success{% endif %}">
+    <div class="stat__label">Puzzles</div>
+    <div class="stat__value">{{ puzzle_total }}</div>
+    <div class="stat__pct">{{ puzzle_pct|floatformat:1 }}%</div>
+    <div class="stat__meta">{{ puzzle_solved }} resueltos</div>
   </div>
 
-  <div class="stat-box">
-    <div class="stat-box__label">Blitz Tactics</div>
-    <div class="stat-box__value">{{ blitz_sessions_count }}</div>
-    <div class="stat-box__percentage">{{ blitz_pct|floatformat:1 }}%</div>
-    <div class="stat-box__subtext">{{ blitz_total_solved }}/{{ blitz_total_attempted }} puzzles</div>
+  <div class="stat">
+    <div class="stat__label">Blitz Tactics</div>
+    <div class="stat__value">{{ blitz_sessions_count }}</div>
+    <div class="stat__pct">{{ blitz_pct|floatformat:1 }}%</div>
+    <div class="stat__meta">{{ blitz_total_solved }}/{{ blitz_total_attempted }} puzzles</div>
   </div>
 
-  <div class="stat-box">
-    <div class="stat-box__label">Vision Rush</div>
-    <div class="stat-box__value">{{ vision_sessions_count }}</div>
-    <div class="stat-box__percentage">{{ vision_pct|floatformat:1 }}%</div>
-    <div class="stat-box__subtext">{{ vision_total_solved }}/{{ vision_total_attempted }} ejercicios</div>
+  <div class="stat">
+    <div class="stat__label">Vision Rush</div>
+    <div class="stat__value">{{ vision_sessions_count }}</div>
+    <div class="stat__pct">{{ vision_pct|floatformat:1 }}%</div>
+    <div class="stat__meta">{{ vision_total_solved }}/{{ vision_total_attempted }} ejercicios</div>
   </div>
 
-  <div class="stat-box">
-    <div class="stat-box__label">Entrenamiento libre</div>
-    <div class="stat-box__value">{{ free_total }}</div>
-    <div class="stat-box__percentage">{{ free_pct|floatformat:1 }}%</div>
-    <div class="stat-box__subtext">{{ free_solved }} resueltos</div>
+  <div class="stat">
+    <div class="stat__label">Entrenamiento libre</div>
+    <div class="stat__value">{{ free_total }}</div>
+    <div class="stat__pct">{{ free_pct|floatformat:1 }}%</div>
+    <div class="stat__meta">{{ free_solved }} resueltos</div>
   </div>
 </div>
 
 <hr>
 
-<section class="history-section" id="puzzles">
+<section id="puzzles">
   <h3>Puzzles del entrenamiento</h3>
 
-  <div class="overflow-x-auto">
-    <table class="data-table">
+  <div class="table-wrap">
+    <table class="table">
       <thead>
         <tr>
           <th>Fecha</th>
@@ -120,7 +120,7 @@
               <a
                 target="_blank"
                 href="https://lichess.org/training/{{ attempt.puzzle_id }}"
-                class="button-link small"
+                class="btn btn--sm small"
               >Lichess</a>
             </td>
           </tr>
@@ -134,15 +134,15 @@
   </div>
 
   {% if puzzle_page_obj and puzzle_page_obj.paginator.num_pages > 1 %}
-    <nav class="history-pagination">
+    <nav class="pager">
       {% if puzzle_page_obj.has_previous %}
-        <a href="?puzzles_page={{ puzzle_page_obj.previous_page_number }}{% if free_page_obj %}&free_page={{ free_page_obj.number }}{% endif %}" class="button-link small">&larr; Anterior</a>
+        <a href="?puzzles_page={{ puzzle_page_obj.previous_page_number }}{% if free_page_obj %}&free_page={{ free_page_obj.number }}{% endif %}" class="btn btn--sm small">&larr; Anterior</a>
       {% endif %}
-      <span class="page-info">
+      <span class="pager__info">
         P&aacute;gina {{ puzzle_page_obj.number }} de {{ puzzle_page_obj.paginator.num_pages }}
       </span>
       {% if puzzle_page_obj.has_next %}
-        <a href="?puzzles_page={{ puzzle_page_obj.next_page_number }}{% if free_page_obj %}&free_page={{ free_page_obj.number }}{% endif %}" class="button-link small">Siguiente &rarr;</a>
+        <a href="?puzzles_page={{ puzzle_page_obj.next_page_number }}{% if free_page_obj %}&free_page={{ free_page_obj.number }}{% endif %}" class="btn btn--sm small">Siguiente &rarr;</a>
       {% endif %}
     </nav>
   {% endif %}
@@ -150,11 +150,11 @@
 
 <hr>
 
-<section class="history-section" id="blitz">
+<section id="blitz">
   <h3>Blitz Tactics</h3>
 
-  <div class="overflow-x-auto">
-    <table class="data-table">
+  <div class="table-wrap">
+    <table class="table">
       <thead>
         <tr>
           <th>Fecha</th>
@@ -188,7 +188,7 @@
               {% endif %}
             </td>
             <td>
-              <a href="{% url 'blitz_tactics_results' session.id %}" class="button-link small">Ver</a>
+              <a href="{% url 'blitz_tactics_results' session.id %}" class="btn btn--sm small">Ver</a>
             </td>
           </tr>
         {% empty %}
@@ -203,11 +203,11 @@
 
 <hr>
 
-<section class="history-section" id="vision">
+<section id="vision">
   <h3>Vision Rush</h3>
 
-  <div class="overflow-x-auto">
-    <table class="data-table">
+  <div class="table-wrap">
+    <table class="table">
       <thead>
         <tr>
           <th>Fecha</th>
@@ -237,7 +237,7 @@
               {% endif %}
             </td>
             <td>
-              <a href="{% url 'vision_rush_results' session.id %}" class="button-link small">Ver</a>
+              <a href="{% url 'vision_rush_results' session.id %}" class="btn btn--sm small">Ver</a>
             </td>
           </tr>
         {% empty %}
@@ -252,11 +252,11 @@
 
 <hr>
 
-<section class="history-section" id="free">
+<section id="free">
   <h3>Entrenamiento libre</h3>
 
-  <div class="overflow-x-auto">
-    <table class="data-table">
+  <div class="table-wrap">
+    <table class="table">
       <thead>
         <tr>
           <th>Fecha</th>
@@ -284,12 +284,12 @@
             <td>
               <a
                 href="{% url 'free_training_retry' puzzle_id=attempt.puzzle_id %}?theme={{ attempt.theme_lichess_name }}&rating_min={{ attempt.rating_min }}&rating_max={{ attempt.rating_max }}"
-                class="button-link small"
+                class="btn btn--sm small"
               >Repetir</a>
               <a
                 target="_blank"
                 href="https://lichess.org/training/{{ attempt.puzzle_id }}"
-                class="button-link small"
+                class="btn btn--sm small"
               >Lichess</a>
             </td>
           </tr>
@@ -303,35 +303,35 @@
   </div>
 
   {% if free_page_obj and free_page_obj.paginator.num_pages > 1 %}
-    <nav class="history-pagination">
+    <nav class="pager">
       {% if free_page_obj.has_previous %}
-        <a href="?free_page={{ free_page_obj.previous_page_number }}{% if puzzle_page_obj %}&puzzles_page={{ puzzle_page_obj.number }}{% endif %}" class="button-link small">&larr; Anterior</a>
+        <a href="?free_page={{ free_page_obj.previous_page_number }}{% if puzzle_page_obj %}&puzzles_page={{ puzzle_page_obj.number }}{% endif %}" class="btn btn--sm small">&larr; Anterior</a>
       {% endif %}
-      <span class="page-info">
+      <span class="pager__info">
         P&aacute;gina {{ free_page_obj.number }} de {{ free_page_obj.paginator.num_pages }}
       </span>
       {% if free_page_obj.has_next %}
-        <a href="?free_page={{ free_page_obj.next_page_number }}{% if puzzle_page_obj %}&puzzles_page={{ puzzle_page_obj.number }}{% endif %}" class="button-link small">Siguiente &rarr;</a>
+        <a href="?free_page={{ free_page_obj.next_page_number }}{% if puzzle_page_obj %}&puzzles_page={{ puzzle_page_obj.number }}{% endif %}" class="btn btn--sm small">Siguiente &rarr;</a>
       {% endif %}
     </nav>
   {% endif %}
 </section>
 
-<nav class="cycle-navigation cycle-navigation--bottom" aria-label="Navegación de ciclos">
+<nav class="cycle-nav cycle-nav--bottom" aria-label="Navegación de ciclos">
   {% if prev_cycle %}
-    <a href="{% url 'puzzle_history_cycle' prev_cycle.id %}" class="cycle-nav-link">&larr; Ciclo anterior</a>
+    <a href="{% url 'puzzle_history_cycle' prev_cycle.id %}" class="cycle-nav__link">&larr; Ciclo anterior</a>
   {% else %}
-    <span class="cycle-nav-link cycle-nav-link--inactive">&larr; Ciclo anterior</span>
+    <span class="cycle-nav__link cycle-nav__link--muted">&larr; Ciclo anterior</span>
   {% endif %}
 
-  <div class="cycle-info">
+  <div class="cycle-nav__info">
     <small>Ciclo {{ current_cycle_index }} de {{ cycle_count }}</small>
   </div>
 
   {% if next_cycle %}
-    <a href="{% url 'puzzle_history_cycle' next_cycle.id %}" class="cycle-nav-link">Ciclo siguiente &rarr;</a>
+    <a href="{% url 'puzzle_history_cycle' next_cycle.id %}" class="cycle-nav__link">Ciclo siguiente &rarr;</a>
   {% else %}
-    <span class="cycle-nav-link cycle-nav-link--inactive">Ciclo siguiente &rarr;</span>
+    <span class="cycle-nav__link cycle-nav__link--muted">Ciclo siguiente &rarr;</span>
   {% endif %}
 </nav>
 

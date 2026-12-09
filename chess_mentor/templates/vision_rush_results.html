@@ -8,7 +8,7 @@
         <p>Sesión del {{ session.date }}</p>
     </header>
     
-    <div class="grid">
+    <div class="cols cols-2">
         <div>
             <h3>Resumen</h3>
             <ul>
@@ -58,7 +58,7 @@
         </div>
     </div>
     
-    <div class="margin-top-2">
+    <div class="mt-2">
         <h3>Detalle de intentos</h3>
         {% if attempts %}
             <table role="grid">
@@ -112,9 +112,9 @@
         {% endif %}
     </div>
     
-    <div class="margin-top-2 text-center">
-        <a href="{% url 'vision_rush_start' %}" role="button">Volver a Vision Rush</a>
-        <a href="{% url 'puzzle_history' %}" role="button" class="secondary">Ver historial completo</a>
+    <div class="mt-2 text-center">
+        <a href="{% url 'vision_rush_start' %}" class="btn">Volver a Vision Rush</a>
+        <a href="{% url 'puzzle_history' %}" class="btn btn--ghost">Ver historial completo</a>
     </div>
 </article>
 {% endblock %}

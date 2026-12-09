@@ -4,7 +4,7 @@
 {% block content %}
 
 <article>
-    <header style="text-align: center;">
+    <header class="text-center">
         <h3>Entrenamiento libre</h3>
         <p class="muted">
             Resuelve puzzles por tema y dificultad. No afecta tu Elo ni el
@@ -13,8 +13,8 @@
     </header>
 
     {% if active %}
-        <div style="text-align: center; margin: 1rem 0;">
-            <a role="button" href="{% url 'free_training_puzzle' %}">Continuar puzzle</a>
+        <div class="text-center my-1">
+            <a href="{% url 'free_training_puzzle' %}" class="btn">Continuar puzzle</a>
         </div>
         <hr>
     {% endif %}
@@ -39,7 +39,7 @@
             {% endfor %}
         </select>
 
-        <label for="difficulty" style="margin-top: 1rem;">Dificultad</label>
+        <label for="difficulty" class="mt-1">Dificultad</label>
         <select id="difficulty" name="difficulty">
             {% for key, range in difficulties.items %}
                 <option
@@ -51,8 +51,8 @@
             {% endfor %}
         </select>
 
-        <div style="text-align: center; margin-top: 1.5rem;">
-            <button type="submit">Empezar</button>
+        <div class="text-center mt-2">
+            <button type="submit" class="btn btn--primary">Empezar</button>
         </div>
     </form>
 </article>

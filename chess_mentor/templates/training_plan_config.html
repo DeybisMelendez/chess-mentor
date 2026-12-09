@@ -5,7 +5,7 @@
 {% block content %}
 
 <article x-data="{ active: {{ config.is_active|lower }}, mode: '{{ config.theme_selection_mode }}' }">
-    <header style="text-align: center;">
+    <header class="text-center">
         <h3>Configurar Plan de Entrenamiento</h3>
         <p class="muted">
             Personaliza tu plan semanal de puzzles, temas y modos de entrenamiento.
@@ -52,16 +52,16 @@
             </div>
 
             <div x-show="mode === 'custom'">
-                <p style="margin: 0.5rem 0;">
+                <p class="my-1">
                     <small>Selecciona los temas que quieres entrenar.</small>
                 </p>
 
                 {% for category in categories %}
                     <details>
                         <summary>{{ category.name }}</summary>
-                        <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 0.25rem; padding: 0.5rem;">
+                        <div class="cols cols-auto p-1">
                             {% for theme in category.themes.all %}
-                                <label style="margin: 0; cursor: pointer;">
+                                <label class="m-0 pointer">
                                     <input type="checkbox" name="selected_themes"
                                            value="{{ theme.id }}"
                                            {% if theme.id in selected_theme_ids %}checked{% endif %}>
@@ -114,13 +114,13 @@
         </fieldset>
 
         {% if has_active_cycle and config.is_active %}
-            <p style="text-align: center;">
+            <p class="text-center">
                 <small class="muted">Hay un ciclo activo. Se actualizará inmediatamente al guardar.</small>
             </p>
         {% endif %}
 
-        <div style="text-align: center; margin-top: 1.5rem;">
-            <button type="submit">Guardar configuración</button>
+        <div class="text-center mt-2">
+            <button type="submit" class="btn btn--primary">Guardar configuración</button>
         </div>
     </form>
 </article>

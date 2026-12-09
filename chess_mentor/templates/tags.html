@@ -4,18 +4,18 @@
 {% block content %}
 <h1>Tags de documentos</h1>
 
-<div class="container" style="max-width: 600px;">
-    <form method="post" style="margin-bottom: 2rem;">
+<div class="container max-w-600" >
+    <form method="post" class="mb-2">
         {% csrf_token %}
         <label for="name">
             Nuevo tag
             <input type="text" id="name" name="name" required placeholder="Nombre del tag">
         </label>
-        <button type="submit">Crear tag</button>
+        <button type="submit" class="btn btn--primary">Crear tag</button>
     </form>
 
     {% if tags %}
-    <div style="display: flex; flex-wrap: wrap; gap: 0.5rem;">
+    <div class="chip-row">
         {% for tag in tags %}
         <span class="badge">{{ tag.name }} ({{ tag.documents.count }})</span>
         {% endfor %}
@@ -24,6 +24,6 @@
     <p class="muted">No hay tags creados.</p>
     {% endif %}
 
-    <a href="{% url 'documents' %}" class="margin-top-1">← Volver a documentos</a>
+    <a href="{% url 'documents' %}" class="mt-1">← Volver a documentos</a>
 </div>
 {% endblock %}

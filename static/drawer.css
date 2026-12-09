@@ -1,30 +1,39 @@
-/* Side drawer navigation */
+/* ==========================================================================
+   Chess Mentor — Drawer lateral
+   Estructura BEM compartida con static/drawer.js (sin cambios en el JS).
+   ========================================================================== */
 
 .drawer-toggle {
   position: fixed;
   top: 0.75rem;
   left: 0.75rem;
   z-index: 1001;
-  width: 2.75rem;
-  height: 2.75rem;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background: var(--pico-background-color);
-  border: 1px solid var(--pico-muted-border-color);
-  border-radius: var(--pico-border-radius);
-  cursor: pointer;
+  width: 2.75rem;
+  height: 2.75rem;
   padding: 0;
-  color: var(--pico-color);
+  border: 1px solid var(--cm-border);
+  border-radius: var(--cm-radius-md);
+  background: var(--cm-surface);
+  color: var(--cm-text-soft);
+  cursor: pointer;
+  transition:
+    background-color var(--cm-transition),
+    border-color var(--cm-transition),
+    color var(--cm-transition);
 }
 
 .drawer-toggle:hover {
-  background: var(--pico-secondary-background);
+  border-color: var(--cm-accent-border);
+  background: var(--cm-surface-2);
+  color: var(--cm-accent-strong);
 }
 
 .drawer-toggle svg {
-  width: 1.5rem;
-  height: 1.5rem;
+  width: 1.4rem;
+  height: 1.4rem;
   fill: none;
   stroke: currentColor;
   stroke-width: 2;
@@ -34,11 +43,14 @@
 .drawer-backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.4);
+  z-index: 1000;
+  background: rgba(3, 6, 10, 0.6);
+  backdrop-filter: blur(3px);
   opacity: 0;
   visibility: hidden;
-  transition: opacity 0.2s ease, visibility 0.2s ease;
-  z-index: 1000;
+  transition:
+    opacity 0.2s ease,
+    visibility 0.2s ease;
 }
 
 .drawer-backdrop.is-open {
@@ -51,17 +63,17 @@
   top: 0;
   left: 0;
   bottom: 0;
-  width: 260px;
-  max-width: 85vw;
-  background: var(--pico-background-color);
-  border-right: 1px solid var(--pico-muted-border-color);
-  box-shadow: var(--pico-card-box-shadow);
-  transform: translateX(-100%);
-  transition: transform 0.25s ease;
   z-index: 1002;
   display: flex;
   flex-direction: column;
+  width: 260px;
+  max-width: 85vw;
   overflow-y: auto;
+  border-right: 1px solid var(--cm-border);
+  background: var(--cm-bg-elevated);
+  box-shadow: var(--cm-shadow-lg);
+  transform: translateX(-100%);
+  transition: transform 0.25s ease;
 }
 
 .drawer.is-open {
@@ -72,48 +84,52 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 1rem 1.25rem;
-  border-bottom: 1px solid var(--pico-muted-border-color);
-  font-weight: 600;
-  font-size: 1.1rem;
+  gap: var(--cm-space-2);
+  padding: var(--cm-space-4) var(--cm-space-5);
+  border-bottom: 1px solid var(--cm-border);
+  color: var(--cm-text);
+  font-size: 1.0625rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
 }
 
 .drawer__close {
-  background: none;
-  border: none;
-  color: var(--pico-color);
-  cursor: pointer;
   padding: 0.25rem;
-  line-height: 1;
+  border: 0;
+  background: none;
+  color: var(--cm-text-muted);
   font-size: 1.5rem;
+  line-height: 1;
+  cursor: pointer;
+  transition: color var(--cm-transition);
 }
 
 .drawer__close:hover {
-  color: var(--pico-primary);
+  color: var(--cm-accent);
 }
 
 .drawer__nav {
   flex: 1;
-  padding: 0.75rem 0;
+  padding: var(--cm-space-3) 0;
 }
 
 .drawer__group {
-  padding: 0.5rem 0;
+  padding: var(--cm-space-2) 0;
 }
 
 .drawer__group-title {
-  padding: 0.5rem 1.25rem 0.25rem;
-  font-size: 0.75rem;
-  font-weight: 600;
+  padding: var(--cm-space-2) var(--cm-space-5) var(--cm-space-1);
+  color: var(--cm-text-faint);
+  font-size: 0.6875rem;
+  font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.5px;
-  color: var(--pico-muted-color);
+  letter-spacing: 0.09em;
 }
 
 .drawer__group ul {
-  list-style: none;
   margin: 0;
   padding: 0;
+  list-style: none;
 }
 
 .drawer__group li {
@@ -122,30 +138,34 @@
 
 .drawer__group a {
   display: block;
-  padding: 0.6rem 1.25rem;
-  color: var(--pico-color);
+  padding: 0.6rem var(--cm-space-5);
+  border-left: 3px solid transparent;
+  color: var(--cm-text-soft);
+  font-size: 0.9375rem;
   text-decoration: none;
-  font-size: 0.95rem;
-  transition: background 0.15s ease;
+  transition:
+    background-color var(--cm-transition-fast),
+    color var(--cm-transition-fast),
+    border-color var(--cm-transition-fast);
 }
 
 .drawer__group a:hover {
-  background: var(--pico-secondary-background);
+  background: var(--cm-surface);
+  color: var(--cm-text);
 }
 
 .drawer__group a.is-active {
-  background: var(--pico-secondary-background);
-  color: var(--pico-primary);
+  border-left-color: var(--cm-accent);
+  background: var(--cm-accent-soft);
+  color: var(--cm-accent-strong);
   font-weight: 600;
-  border-left: 3px solid var(--pico-primary);
-  padding-left: calc(1.25rem - 3px);
 }
 
 body.drawer-open {
   overflow: hidden;
 }
 
-/* Desktop: drawer is persistent (always visible), toggle button hidden */
+/* Escritorio: el drawer queda fijo y siempre visible */
 @media (min-width: 769px) {
   .drawer {
     transform: translateX(0);
@@ -159,8 +179,15 @@ body.drawer-open {
     display: none;
   }
 
-  main.container {
-    margin-left: 260px;
+  main.page {
+    /* El drawer ocupa 260px a la izquierda; el contenido fluye a su derecha.
+       `width: 100%` + `margin-left` desbordaría, por eso se calcula el ancho
+       restante y se anula el `margin: 0 auto` de .page. */
+    width: auto;
     max-width: calc(100% - 260px);
+    margin-left: 260px;
+    margin-right: 0;
+    padding-left: var(--cm-space-6);
+    padding-right: var(--cm-space-6);
   }
 }

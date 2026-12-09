@@ -6,16 +6,15 @@
 <script type="module" src="https://unpkg.com/chessboard-element/bundled/chessboard-element.bundled.js"></script>
 
 <article>
-    <header style="text-align: center;">
+    <header class="text-center">
         <h3>Tablero de Auto-Análisis</h3>
         <p>Usa las piezas de repuesto en los laterales. Arrastra al tablero para agregar. Suelta fuera para eliminar.</p>
     </header>
 
-    <div style="display: flex; flex-direction: column; align-items: center; gap: 2rem; padding-top: 1rem;">
+    <div class="board-wrap">
 
         <chess-board
             id="analysis-board"
-            style="width: 100%; max-width: 480px;"
             position="8/8/8/8/8/8/8/8"
             orientation="white"
             draggable-pieces
@@ -23,22 +22,14 @@
             drop-off-board="trash">
         </chess-board>
 
-        <div style="display: flex; gap: 1rem;">
-            <button id="reset-btn">Reiniciar posición</button>
-            <button id="clear-btn">Limpiar tablero</button>
+        <div class="board-controls">
+            <button id="reset-btn" class="btn btn--ghost">Reiniciar posición</button>
+            <button id="clear-btn" class="btn btn--ghost">Limpiar tablero</button>
         </div>
 
-        <p id="fen-display" style="font-family: monospace; font-size: 0.875rem; color: var(--pico-muted-color);"></p>
+        <p id="fen-display" class="mono text-sm muted"></p>
     </div>
 </article>
-
-<style>
-    #analysis-board {
-        margin: 2rem 0;
-        aspect-ratio: auto;
-        min-height: 560px;
-    }
-</style>
 
 <script>
 document.addEventListener("DOMContentLoaded", () => {
@@ -49,7 +40,8 @@ document.addEventListener("DOMContentLoaded", () => {
     const clearBtn = document.getElementById("clear-btn");
 
     function updateFenDisplay() {
-        fenDisplay.textContent = board.position;
+        // board.position es un objeto {casilla: pieza}; fen() devuelve el FEN.
+        fenDisplay.textContent = board.fen();
     }
 
     board.addEventListener("change", () => {

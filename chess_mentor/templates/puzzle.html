@@ -8,7 +8,7 @@
 <script type="module" src="https://unpkg.com/chessboard-element/bundled/chessboard-element.bundled.js"></script>
 
 <article>
-     <header style="text-align: center;">
+     <header class="text-center">
         <h3>Entrenamiento de Ciclo Semanal</h3>
         <p>
             Progreso: <strong>{{ cycle.completed_puzzles }}</strong> / <strong>{{ cycle.total_puzzles }}</strong> puzzles
@@ -16,10 +16,10 @@
         </p>
         <progress value="{{ cycle.completed_puzzles }}" max="{{ cycle.total_puzzles }}"></progress>
         
-        <div style="margin-top: 1rem;">
+        <div class="mt-1">
             <details>
                 <summary>Temas del ciclo (prioridad)</summary>
-                <div style="display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem; margin-top: 0.5rem;">
+                <div class="chip-row mt-1">
                     {% for ct in themes %}
                     <span class="priority-badge">
                         {{ ct.theme.name }}
@@ -30,15 +30,15 @@
         </div>
     </header>
 
-    <p id="status" style="text-align: center;"></p>
-    <div class="grid">
-        <div id="result" style="display: none;">
+    <p id="status" class="text-center"></p>
+    <div class="cols cols-2">
+        <div id="result" class="hidden">
             <div id="elo-result"></div>
 
-            <div style="text-align: center; margin-top: 1rem;">
+            <div class="text-center mt-1">
                 <button
                     id="next-puzzle-btn"
-                    style="display: none;"
+                    class="btn btn--primary hidden"
                 >
                     Siguiente puzzle
                 </button>
@@ -46,14 +46,14 @@
         </div>
 
         <div>
-            <p id="turn-indicator" style="text-align: center; font-weight: bold;"></p>
+            <p id="turn-indicator" class="text-center fw-bold"></p>
             <chess-board
-                style="width: 100%; max-width: 480px; height: auto; margin: auto; display: block;"
+               
                 position="{{ puzzle.fen }}"
                 orientation="{{ puzzle.orientation }}"
                 draggable-pieces>
             </chess-board>
-            <div style="text-align: center; margin-bottom: 0.5rem;">
+            <div class="text-center mb-1">
             <label>
                 Auto promover al coronar:
                 <select id="promotion-select">
@@ -178,13 +178,13 @@ document.addEventListener("DOMContentLoaded", () => {
 
           function showResult(eloChanges, solved) {
               console.log("showResult called", eloChanges, solved);
-              resultBox.style.display = "block";
-              nextBtn.style.display = "inline-block";
+              resultBox.classList.remove("hidden");
+              nextBtn.classList.remove("hidden");
 
-            let html = `<div style="text-align: center;">
+            let html = `<div class="text-center">
                 <h4>${solved ? '✅ Puzzle resuelto' : '❌ Movimiento incorrecto'}</h4>
                 <p><strong>Cambios de Elo:</strong></p>
-                <div style="display: flex; flex-wrap: wrap; justify-content: center; gap: 1rem; margin-top: 1rem;">
+                <div class="chip-row mt-1">
             `;
             eloChanges.forEach(c => {
                 const delta = c.new - c.old;
@@ -194,7 +194,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 html += `
                     <div>
                         ${c.name}: ${c.old} → <strong>${c.new}</strong>
-                        <span style="color:${delta >= 0 ? "green" : "red"}">
+                        <span class="${delta >= 0 ?"text-green" : "text-red"}">
                             (${delta >= 0 ? "+" : ""}${delta})
                         </span>
                     </div>

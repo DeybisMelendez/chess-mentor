@@ -26,15 +26,15 @@
             </form>
         {% if request.user.is_superuser %}
         <div>
-            <a href="{% url 'document_upload' %}" role="button">Subir documento</a>
-            <a href="{% url 'categories' %}" role="button" class="secondary">Categorías</a>
-            <a href="{% url 'tags' %}" role="button" class="secondary">Tags</a>
+            <a href="{% url 'document_upload' %}" class="btn">Subir documento</a>
+            <a href="{% url 'categories' %}" class="btn btn--ghost">Categorías</a>
+            <a href="{% url 'tags' %}" class="btn btn--ghost">Tags</a>
         </div>
         {% endif %}
     </div>
 
     {% if documents %}
-    <div style="display: flex; flex-wrap:wrap; justify-content: center;">
+    <div class="chip-row">
         {% for doc in documents %}
         <article style= "max-width: 400px; width: 100%; margin: 1rem;">
                 <header>
@@ -53,15 +53,15 @@
                     <small class="muted">Subido por {{ doc.uploaded_by.username }} el {{ doc.created_at|date:"Y-m-d" }}</small>
                 </header>
                 <div>
-                    <a href="{{ doc.file.url }}" target="_blank" role="button" class="secondary">Ver PDF</a>
+                    <a href="{{ doc.file.url }}" target="_blank" class="btn btn--ghost">Ver PDF</a>
                     {% if request.user.is_superuser %}
-                    <a href="{% url 'document_edit' doc.id %}" role="button">Editar</a>
+                    <a href="{% url 'document_edit' doc.id %}" class="btn">Editar</a>
                     {% endif %}
                 </div>
                 {% if request.user.is_superuser %}
                 <form method="post" action="{% url 'document_delete' doc.id %}">
                     {% csrf_token %}
-                    <button type="submit" class="outline" onclick="return confirm('¿Eliminar este documento?');">
+                    <button type="submit" class="btn btn--outline" onclick="return confirm('¿Eliminar este documento?');">
                         Eliminar
                     </button>
                 </form>

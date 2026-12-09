@@ -4,7 +4,7 @@
 {% block content %}
 <h1>Editar documento</h1>
 
-<div class="container" style="max-width: 600px;">
+<div class="container max-w-600" >
     <form method="post">
         {% csrf_token %}
 
@@ -40,15 +40,15 @@
             </select>
         </label>
 
-        <div style="margin-top: 1rem;">
+        <div class="mt-1">
             <p class="muted">
                 <strong>Archivo actual:</strong> {{ document.file.name }}
             </p>
         </div>
 
-        <div style="display: flex; gap: 0.5rem; margin-top: 1rem;">
-            <button type="submit">Guardar cambios</button>
-            <a href="{% url 'documents' %}" role="button" class="secondary">Cancelar</a>
+        <div class="row mt-1">
+            <button type="submit" class="btn btn--primary">Guardar cambios</button>
+            <a href="{% url 'documents' %}" class="btn btn--ghost">Cancelar</a>
         </div>
     </form>
 </div>

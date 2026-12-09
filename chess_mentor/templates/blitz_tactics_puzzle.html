@@ -8,7 +8,7 @@
 <script type="module" src="https://unpkg.com/chessboard-element/bundled/chessboard-element.bundled.js"></script>
 
  <article>
-    <header style="text-align: center;">
+    <header class="text-center">
         <h3>Blitz Tactics</h3>
         <p>
             Puzzle <strong>{{ current_puzzle }}</strong> de <strong>{{ total_puzzles }}</strong> |
@@ -18,10 +18,10 @@
         <progress id="progress" value="{{ current_puzzle }}" max="{{ total_puzzles }}"></progress>
     </header>
 
-    <div style="margin-top: 1rem;">
+    <div class="mt-1">
         <details>
             <summary>Temas de la sesión (tus 10 temas más débiles)</summary>
-            <div style="display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem; margin-top: 0.5rem;">
+            <div class="chip-row mt-1">
                 {% for theme in weakest_themes %}
                 <span class="theme-badge">{{ theme.name }}</span>
                 {% endfor %}
@@ -29,33 +29,33 @@
         </details>
     </div>
 
-    <p id="status" style="text-align: center;"></p>
-    <div class="grid">
-         <div id="result" style="display: none;">
-            <div id="session-result" style="text-align: center; margin-top: 1rem; background-color: var(--pico-card-background-color, white); border-radius: 8px; padding: 1rem; box-shadow: 0 2px 8px rgba(0,0,0,0.1);"></div>
+    <p id="status" class="text-center"></p>
+    <div class="cols cols-2">
+         <div id="result" class="hidden">
+            <div id="session-result" class="panel text-center mt-1"></div>
 
-            <div style="text-align: center; margin-top: 1rem;">
+            <div class="text-center mt-1">
                 <button
                     id="next-puzzle-btn"
-                    style="display: none;"
+                    class="btn btn--primary hidden"
                 >
                     Siguiente puzzle
                 </button>
-                 <a href="{% url 'blitz_tactics_results' session.id %}" role="button" id="results-btn" style="display: none;">
+                 <a href="{% url 'blitz_tactics_results' session.id %}" id="results-btn" class="hidden btn" >
                     Ver resultados
                 </a>
             </div>
         </div>
 
         <div>
-            <p id="turn-indicator" style="text-align: center; font-weight: bold;"></p>
+            <p id="turn-indicator" class="text-center fw-bold"></p>
             <chess-board
-                style="width: 100%; max-width: 480px; height: auto; margin: auto; display: block;"
+               
                 position="{{ puzzle.fen }}"
                 orientation="{{ puzzle.orientation }}"
                 draggable-pieces>
             </chess-board>
-            <div style="text-align: center; margin-bottom: 0.5rem;">
+            <div class="text-center mb-1">
             <label>
                 Auto promover al coronar:
                 <select id="promotion-select">
@@ -230,7 +230,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
         function showSessionResult(sessionStatus, eloChanges, solved) {
             console.log("showSessionResult called", sessionStatus, eloChanges, solved);
-            resultBox.style.display = "block";
+            resultBox.classList.remove("hidden");
 
             let html = "";
 
@@ -238,13 +238,13 @@ document.addEventListener("DOMContentLoaded", () => {
             if (eloChanges && eloChanges.length > 0) {
                 html += `<h4>${solved ? '✅ Puzzle resuelto' : '❌ Movimiento incorrecto'}</h4>`;
                 html += `<p><strong>Cambios de Elo:</strong></p>`;
-                html += `<div style="display: flex; flex-wrap: wrap; justify-content: center; gap: 1rem; margin-top: 1rem;">`;
+                html += `<div class="chip-row mt-1">`;
                 eloChanges.forEach(c => {
                     const delta = c.new - c.old;
                     html += `
                         <div>
                             ${c.name}: ${c.old} → <strong>${c.new}</strong>
-                            <span style="color:${delta >= 0 ? "green" : "red"}">
+                            <span class="${delta >= 0 ?"text-green" : "text-red"}">
                                 (${delta >= 0 ? "+" : ""}${delta})
                             </span>
                         </div>
@@ -267,9 +267,9 @@ document.addEventListener("DOMContentLoaded", () => {
                 } else if (sessionStatus.current_puzzle_index >= {{ total_puzzles }}) {
                     html += "¡Completaste todos los puzzles!<br>";
                 }
-                resultsBtn.style.display = "inline-block";
+                resultsBtn.classList.remove("hidden");
             } else {
-                nextBtn.style.display = "inline-block";
+                nextBtn.classList.remove("hidden");
             }
 
             sessionResultBox.innerHTML = html;

@@ -1,6 +1,6 @@
 # Chess Mentor
 
-Chess Mentor es una plataforma de entrenamiento de ajedrez, desarrollada con Django, utiliza Pico CSS para el estilo, buscando un diseño minimalista.
+Chess Mentor es una plataforma de entrenamiento de ajedrez, desarrollada con Django, con un design system propio en CSS puro (tema oscuro), sin frameworks CSS de terceros.
 Utiliza AlpineJS como microframework javascript.
 Para visualizar puzzles utiliza ChessJS y Chessboard Element JS, este ultimo es una variación de Chessboard.js pero utilizando una etiqueta html personalizada llamada "chess-board".
 
@@ -16,6 +16,17 @@ Los puzzles se eligen de una base de datos de puzzles de lichess.
 - "lichess_puzzles.sqlite3" es la base de datos importada a sqlite y reducido su tamaño.
 - ".env/" es el entorno virtual del proyecto.
 - ".secret" es donde se ubica las variables de entorno.
+- "static/style.css" es el design system (tokens + componentes). "static/drawer.css" es la navegación lateral.
+
+# Frontend y design system
+
+- No se usan frameworks CSS. Todo el estilo vive en "static/style.css" y "static/drawer.css".
+- Los colores, espaciados, radios y sombras se declaran como custom properties con el prefijo `--cm-` en `:root`. No hardcodear colores en los templates.
+- Tema oscuro por defecto. La paleta usa verde esmeralda como acento principal y ámbar para Elo/highlights.
+- Los componentes se nombran con clases propias (`.btn`, `.btn--ghost`, `.btn--outline`, `.btn--primary`, `.panel`, `.stat`, `.cols`, `.theme-pill`, etc.), no con clases de terceros.
+- No usar atributos `style=` inline en los templates: todo se resuelve con clases del design system.
+- El tablero `<chess-board>` se tema desde CSS con `--light-color`, `--dark-color` y `--highlight-color`.
+- AlpineJS se carga desde `base.html`. Al usar bindings (`:class`, `x-show`) tener cuidado de no duplicar el atributo `class`.
 
 # Instrucciones de pruebas (testing)
 

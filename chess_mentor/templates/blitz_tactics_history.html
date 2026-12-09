@@ -30,15 +30,15 @@
     {% endif %}
     
     {% if total_sessions > 0 %}
-        <div class="stats-container margin-bottom-1">
-            <div class="stat-box">
-                <div class="stat-box__label">Sesiones</div>
-                <div class="stat-box__value">{{ total_sessions }}</div>
+        <div class="stats-grid mb-1">
+            <div class="stat">
+                <div class="stat__label">Sesiones</div>
+                <div class="stat__value">{{ total_sessions }}</div>
             </div>
-            <div class="stat-box stat-box--solved">
-                <div class="stat-box__label">Puzzles resueltos</div>
-                <div class="stat-box__value">{{ total_puzzles_solved }}/{{ total_puzzles_attempted }}</div>
-                <div class="stat-box__percentage">
+            <div class="stat stat--success">
+                <div class="stat__label">Puzzles resueltos</div>
+                <div class="stat__value">{{ total_puzzles_solved }}/{{ total_puzzles_attempted }}</div>
+                <div class="stat__pct">
                     {% if total_puzzles_attempted > 0 %}
                         {% widthratio total_puzzles_solved total_puzzles_attempted 100 %}%
                     {% else %}
@@ -46,9 +46,9 @@
                     {% endif %}
                 </div>
             </div>
-            <div class="stat-box">
-                <div class="stat-box__label">Promedio por sesión</div>
-                <div class="stat-box__value">{{ avg_score|floatformat:1 }}</div>
+            <div class="stat">
+                <div class="stat__label">Promedio por sesión</div>
+                <div class="stat__value">{{ avg_score|floatformat:1 }}</div>
             </div>
         </div>
     {% endif %}
@@ -88,7 +88,7 @@
                         {% endif %}
                     </td>
                     <td>
-                        <a href="{% url 'blitz_tactics_results' session.id %}" role="button" class="small">Ver</a>
+                        <a href="{% url 'blitz_tactics_results' session.id %}" class="btn btn--sm">Ver</a>
                     </td>
                 </tr>
                 {% endfor %}
@@ -96,11 +96,11 @@
         </table>
     {% else %}
         <p>No tienes sesiones registradas.</p>
-        <a href="{% url 'blitz_tactics_start' %}" role="button">Comenzar tu primera sesión</a>
+        <a href="{% url 'blitz_tactics_start' %}" class="btn">Comenzar tu primera sesión</a>
     {% endif %}
     
-     <div class="margin-top-2 text-center">
-        <a href="{% url 'blitz_tactics_start' %}" role="button">Volver a Blitz Tactics</a>
+     <div class="mt-2 text-center">
+        <a href="{% url 'blitz_tactics_start' %}" class="btn">Volver a Blitz Tactics</a>
     </div>
 </article>
 {% endblock %}

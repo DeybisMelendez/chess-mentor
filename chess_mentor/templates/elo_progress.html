@@ -5,12 +5,12 @@
 
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
-<header style="text-align: center; margin-bottom: 2rem;">
+<header class="text-center mb-3">
     <h1>Progreso Elo</h1>
 </header>
 
 {% if not has_data %}
-    <p style="text-align: center;">Aún no hay datos de progreso. Completa algunos puzzles para empezar a ver tu evolución.</p>
+    <p class="text-center">Aún no hay datos de progreso. Completa algunos puzzles para empezar a ver tu evolución.</p>
 {% else %}
     {{ dates|json_script:"eloDates" }}
     {{ global_elos|json_script:"globalElos" }}
@@ -19,24 +19,22 @@
     {{ weakest_themes|json_script:"weakestThemes" }}
     {{ cycle_themes|json_script:"cycleThemes" }}
 
-    <div x-data="progressCharts()" style="margin-bottom: 2rem;">
+    <div x-data="progressCharts()" class="mb-3">
         <!-- Selector de rango -->
-        <div style="display: flex; justify-content: center; gap: 0.5rem; margin-bottom: 2rem; flex-wrap: wrap;">
+        <div class="row-center mb-3">
             {% for d, label in ranges %}
                 <a href="?days={{ d }}"
-                   role="button"
-                   class="{% if d == selected_days %}contrast{% else %}secondary{% endif %}"
-                   style="padding: 0.4rem 1rem; font-size: 0.85rem; text-decoration: none;">
+                   class="btn btn--sm {% if d == selected_days %}btn--primary{% else %}btn--ghost{% endif %}">
                     {{ label }}
                 </a>
             {% endfor %}
         </div>
 
         <!-- Gráfico de Elo Global -->
-        <section style="margin-bottom: 2rem;">
+        <section class="mb-3">
             <article>
-                <h3 style="text-align: center;">Elo General</h3>
-                <div style="height: 350px; position: relative;">
+                <h3 class="text-center">Elo General</h3>
+                <div class="chart-box chart-box--lg">
                     <canvas id="globalEloChart"></canvas>
                 </div>
             </article>
@@ -45,50 +43,46 @@
         <!-- Gráfico de Elo por Tema -->
         <section>
             <article>
-                <h3 style="text-align: center;">Elo por Tema</h3>
+                <h3 class="text-center">Elo por Tema</h3>
 
                 <!-- Presets -->
-                <div class="preset-buttons" style="margin-bottom: 1rem;">
+                <div class="preset-buttons mb-2">
                     <button type="button"
-                            class="outline preset-btn"
-                            :class="{ 'contrast': activePreset === 'weakest' }"
+                            class="btn btn--outline btn--sm preset-btn"
+                            :class="{ 'btn--primary': activePreset === 'weakest' }"
                             @click="selectPreset('weakest')"
-                            x-show="weakestThemes.length > 0"
-                            style="font-size: 0.8rem;">
+                            x-show="weakestThemes.length > 0">
                         10 m&aacute;s d&eacute;biles
                     </button>
                     <button type="button"
-                            class="outline preset-btn"
-                            :class="{ 'contrast': activePreset === 'cycle' }"
+                            class="btn btn--outline btn--sm preset-btn"
+                            :class="{ 'btn--primary': activePreset === 'cycle' }"
                             @click="selectPreset('cycle')"
-                            x-show="cycleThemes.length > 0"
-                            style="font-size: 0.8rem;">
+                            x-show="cycleThemes.length > 0">
                         Temas del ciclo
                     </button>
                     <button type="button"
-                            class="outline preset-btn"
-                            :class="{ 'contrast': activePreset === 'all' }"
-                            @click="selectPreset('all')"
-                            style="font-size: 0.8rem;">
+                            class="btn btn--outline btn--sm preset-btn"
+                            :class="{ 'btn--primary': activePreset === 'all' }"
+                            @click="selectPreset('all')">
                         Todos los temas
                     </button>
                     <button type="button"
-                            class="outline preset-btn"
+                            class="btn btn--outline btn--sm preset-btn"
                             @click="clearAll()"
-                            x-show="selectedThemes.length > 0"
-                            style="font-size: 0.8rem;">
+                            x-show="selectedThemes.length > 0">
                         Limpiar
                     </button>
                 </div>
 
                 <!-- Badges de temas seleccionados -->
-                <div class="selected-badges" x-show="selectedThemes.length > 0" style="margin-bottom: 0.75rem;">
-                    <small class="muted" style="margin-right: 0.5rem;">Seleccionados:</small>
+                <div class="selected-badges mb-1" x-show="selectedThemes.length > 0">
+                    <small class="muted mr-1">Seleccionados:</small>
                     <template x-for="theme in selectedThemes" :key="theme">
-                        <span class="theme-badge-removable">
+                        <span class="theme-pill">
                             <span x-text="theme"></span>
                             <button type="button"
-                                    class="badge-remove"
+                                    class="theme-pill__remove"
                                     @click="removeTheme(theme)"
                                     title="Quitar">&times;</button>
                         </span>
@@ -96,31 +90,31 @@
                 </div>
 
                 <!-- Búsqueda y lista de temas -->
-                <details class="theme-selector-details" open>
+                <details class="theme-selector" open>
                     <summary>
                         Buscar y seleccionar temas
                         <small class="muted" x-text="'(' + selectedThemes.length + '/' + themeNames.length + ')'"></small>
                     </summary>
 
-                    <div style="margin-top: 0.75rem;">
+                    <div class="mt-1">
                         <input type="search"
                                placeholder="Filtrar temas..."
                                x-model="search"
-                               class="theme-search-input"
+                               class="theme-search"
                                autocomplete="off">
 
                         <!-- Lista agrupada por categoría -->
-                        <div class="theme-list" style="max-height: 300px; overflow-y: auto; margin-top: 0.5rem;">
+                        <div class="theme-list">
                             <template x-for="cat in visibleCategories" :key="cat.name">
-                                <div class="theme-category-group">
-                                    <div class="theme-category-header">
+                                <div class="theme-cat">
+                                    <div class="theme-cat__head">
                                         <strong x-text="cat.name"></strong>
                                         <small class="muted" x-text="'(' + cat.matched + ')'"></small>
                                     </div>
-                                    <div class="theme-category-items">
+                                    <div class="theme-cat__items">
                                         <template x-for="theme in cat.themes" :key="theme.name">
-                                            <label class="theme-checkbox-label"
-                                                   :class="{ 'theme-checkbox-hidden': !theme.visible }">
+                                            <label class="theme-check"
+                                                   :class="{ 'theme-check--hidden': !theme.visible }">
                                                 <input type="checkbox"
                                                        :value="theme.name"
                                                        :checked="isSelected(theme.name)"
@@ -131,7 +125,7 @@
                                     </div>
                                 </div>
                             </template>
-                            <p class="muted" x-show="visibleCategories.length === 0" style="text-align: center; padding: 1rem;">
+                            <p class="muted text-center p-2" x-show="visibleCategories.length === 0">
                                 Sin resultados para "<span x-text="search"></span>"
                             </p>
                         </div>
@@ -139,10 +133,10 @@
                 </details>
 
                 <!-- Gráfico -->
-                <div style="height: 400px; position: relative; margin-top: 1.5rem;">
+                <div class="chart-box chart-box--xl mt-2">
                     <canvas id="themeEloChart"></canvas>
                 </div>
-                <p x-show="selectedThemes.length === 0" style="text-align: center; color: var(--pico-muted-color); margin-top: 0.5rem;">
+                <p x-show="selectedThemes.length === 0" class="text-center muted mt-1">
                     Selecciona al menos un tema para ver su progreso.
                 </p>
             </article>
@@ -150,6 +144,20 @@
     </div>
 
     <script>
+    /* Paleta de los gráficos, alineada con los tokens --cm-* del design system */
+    const THEME = {
+        accent: '#3fb950',
+        accentFill: 'rgba(63, 185, 80, 0.12)',
+        surface: '#121820',
+        grid: 'rgba(255, 255, 255, 0.06)',
+        muted: '#8b98a9',
+        series: [
+            '#3fb950', '#d9a441', '#58a6ff', '#f85149', '#a371f7',
+            '#2ea043', '#e3b341', '#39c5cf', '#f778ba', '#7ee787',
+            '#db6d28', '#79c0ff', '#d2a8ff', '#56d364', '#e6b558',
+        ],
+    };
+
     function progressCharts() {
         return {
             globalChart: null,
@@ -271,12 +279,14 @@
                         datasets: [{
                             label: 'Elo General',
                             data: globalElos,
-                            borderColor: '#2196f3',
-                            backgroundColor: 'rgba(33, 150, 243, 0.1)',
+                            borderColor: THEME.accent,
+                            backgroundColor: THEME.accentFill,
                             fill: true,
                             tension: 0.3,
                             pointRadius: 3,
                             pointHoverRadius: 6,
+                            pointBackgroundColor: THEME.accent,
+                            pointBorderColor: THEME.surface,
                         }]
                     },
                     options: {
@@ -298,10 +308,13 @@
                             x: {
                                 display: true,
                                 grid: { display: false },
+                                ticks: { color: THEME.muted },
                             },
                             y: {
                                 display: true,
                                 beginAtZero: false,
+                                grid: { color: THEME.grid },
+                                ticks: { color: THEME.muted },
                             }
                         }
                     }
@@ -318,21 +331,17 @@
                     return;
                 }
 
-                const colors = [
-                    '#2196f3', '#e91e63', '#4caf50', '#ff9800', '#9c27b0',
-                    '#00bcd4', '#ff5722', '#795548', '#607d8b', '#cddc39',
-                    '#f44336', '#3f51b5', '#8bc34a', '#ffc107', '#009688',
-                ];
-
                 const datasets = this.selectedThemes.map((name, i) => ({
                     label: name,
                     data: themeSeries[name],
-                    borderColor: colors[i % colors.length],
-                    backgroundColor: colors[i % colors.length] + '18',
+                    borderColor: THEME.series[i % THEME.series.length],
+                    backgroundColor: THEME.series[i % THEME.series.length] + '18',
                     fill: false,
                     tension: 0.3,
                     pointRadius: 2,
                     pointHoverRadius: 5,
+                    pointBackgroundColor: THEME.series[i % THEME.series.length],
+                    pointBorderColor: THEME.surface,
                 }));
 
                 if (this.themeChart) {
@@ -360,6 +369,7 @@
                                     boxWidth: 12,
                                     padding: 10,
                                     font: { size: 11 },
+                                    color: THEME.muted,
                                 }
                             },
                             tooltip: {
@@ -372,10 +382,13 @@
                             x: {
                                 display: true,
                                 grid: { display: false },
+                                ticks: { color: THEME.muted },
                             },
                             y: {
                                 display: true,
                                 beginAtZero: false,
+                                grid: { color: THEME.grid },
+                                ticks: { color: THEME.muted },
                             }
                         }
                     }

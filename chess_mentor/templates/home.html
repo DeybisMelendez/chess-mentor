@@ -3,109 +3,107 @@
 
 {% block content %}
 
-<header style="text-align: center; margin-bottom: 2rem;">
+<header class="text-center mb-3">
     <h1>{{ user.username }}</h1>
-    <p style="font-size: 1.5rem;">
-        Elo General: <strong>{{ elo.elo }}</strong>
+    <p class="text-xl">
+        Elo General: <strong class="text-gold">{{ elo.elo }}</strong>
     </p>
 </header>
 
 <!-- Categorías -->
-<section style="margin-bottom: 2rem;">
+<section>
     <h3>Perfil de habilidades</h3>
-    <div class="grid" style="grid-template-columns: repeat(2, 1fr); gap: 1rem;">
-        <article style="text-align: center; padding: 1.25rem;">
-            <small style="display: block; margin-bottom: 0.25rem;">Apertura</small>
-            <strong style="font-size: 1.75rem;">{{ opening.elo|default:"—" }}</strong>
-        </article>
-        <article style="text-align: center; padding: 1.25rem;">
-            <small style="display: block; margin-bottom: 0.25rem;">Medio Juego</small>
-            <strong style="font-size: 1.75rem;">{{ middlegame.elo|default:"—" }}</strong>
-        </article>
-        <article style="text-align: center; padding: 1.25rem;">
-            <small style="display: block; margin-bottom: 0.25rem;">Final</small>
-            <strong style="font-size: 1.75rem;">{{ endgame.elo|default:"—" }}</strong>
-        </article>
-        <article style="text-align: center; padding: 1.25rem;">
-            <small style="display: block; margin-bottom: 0.25rem;">Mate</small>
-            <strong style="font-size: 1.75rem;">{{ mate.elo|default:"—" }}</strong>
-        </article>
+    <div class="cols cols-2">
+        <div class="skill">
+            <span class="skill__label">Apertura</span>
+            <strong class="skill__value">{{ opening.elo|default:"—" }}</strong>
+        </div>
+        <div class="skill">
+            <span class="skill__label">Medio Juego</span>
+            <strong class="skill__value">{{ middlegame.elo|default:"—" }}</strong>
+        </div>
+        <div class="skill">
+            <span class="skill__label">Final</span>
+            <strong class="skill__value">{{ endgame.elo|default:"—" }}</strong>
+        </div>
+        <div class="skill">
+            <span class="skill__label">Mate</span>
+            <strong class="skill__value">{{ mate.elo|default:"—" }}</strong>
+        </div>
     </div>
 </section>
 
 <!-- Debilidades vs Fortalezas -->
-<section style="margin-bottom: 2rem;">
+<section>
     <h3>Debilidades vs Fortalezas</h3>
-    <article>
-        <div class="grid" style="grid-template-columns: repeat(2, 1fr); gap: 1.5rem;">
-            <div>
-                <small style="display: block; margin-bottom: 0.75rem; text-align: center; color: #c62828;">Más débiles</small>
-                {% if weakest_themes %}
-                    <ul style="list-style: none; padding: 0; margin: 0;">
-                        {% for entry in weakest_themes %}
-                            <li style="display: flex; justify-content: space-between; padding: 0.35rem 0; border-bottom: 1px solid var(--pico-muted-border-color);">
-                                <span>{{ entry.theme.name }}</span>
-                                <strong style="color: #c62828;">{{ entry.elo }}</strong>
-                            </li>
-                        {% endfor %}
-                    </ul>
-                {% else %}
-                    <p style="text-align: center; color: var(--pico-muted-color);">Sin datos</p>
-                {% endif %}
-            </div>
-            <div>
-                <small style="display: block; margin-bottom: 0.75rem; text-align: center; color: #2e7d32;">Más fuertes</small>
-                {% if strongest_themes %}
-                    <ul style="list-style: none; padding: 0; margin: 0;">
-                        {% for entry in strongest_themes %}
-                            <li style="display: flex; justify-content: space-between; padding: 0.35rem 0; border-bottom: 1px solid var(--pico-muted-border-color);">
-                                <span>{{ entry.theme.name }}</span>
-                                <strong style="color: #2e7d32;">{{ entry.elo }}</strong>
-                            </li>
-                        {% endfor %}
-                    </ul>
-                {% else %}
-                    <p style="text-align: center; color: var(--pico-muted-color);">Sin datos</p>
-                {% endif %}
-            </div>
+    <div class="cols cols-2">
+        <div>
+            <small class="text-center mb-1 text-red fw-bold">Más débiles</small>
+            {% if weakest_themes %}
+                <ul class="plain-list">
+                    {% for entry in weakest_themes %}
+                        <li class="list-row">
+                            <span>{{ entry.theme.name }}</span>
+                            <strong class="text-red">{{ entry.elo }}</strong>
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% else %}
+                <p class="text-center muted">Sin datos</p>
+            {% endif %}
         </div>
-    </article>
+        <div>
+            <small class="text-center mb-1 text-green fw-bold">Más fuertes</small>
+            {% if strongest_themes %}
+                <ul class="plain-list">
+                    {% for entry in strongest_themes %}
+                        <li class="list-row">
+                            <span>{{ entry.theme.name }}</span>
+                            <strong class="text-green">{{ entry.elo }}</strong>
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% else %}
+                <p class="text-center muted">Sin datos</p>
+            {% endif %}
+        </div>
+    </div>
 </section>
 
 <!-- Ciclo actual -->
-<section style="margin-bottom: 2rem;">
+<section>
     <h3>Ciclo actual</h3>
-    <article>
-        <div class="grid" style="grid-template-columns: repeat(3, 1fr); gap: 0.5rem; text-align: center; margin-bottom: 1rem;">
+    <div class="panel">
+        <div class="cols cols-3 text-center mb-2">
             <div>
-                <small style="color: var(--pico-muted-color);">{{ cycle.start_date }} — {{ cycle.end_date }}</small>
+                <small class="muted">{{ cycle.start_date }} — {{ cycle.end_date }}</small>
             </div>
             <div>
-                <small style="color: var(--pico-muted-color);">{{ days_remaining }} día{{ days_remaining|pluralize }} restante{{ days_remaining|pluralize }}</small>
+                <small class="muted">{{ days_remaining }} día{{ days_remaining|pluralize }} restante{{ days_remaining|pluralize }}</small>
             </div>
             <div>
                 {% if cycle.completed_puzzles >= cycle.total_puzzles %}
-                    <small style="color: #2e7d32;">Completado</small>
+                    <small class="text-green">Completado</small>
                 {% else %}
-                    <small style="color: var(--pico-muted-color);">En progreso</small>
+                    <small class="muted">En progreso</small>
                 {% endif %}
             </div>
         </div>
 
-        <div style="margin-bottom: 1rem;">
-            <div style="display: flex; justify-content: space-between; font-size: 0.85rem; color: var(--pico-muted-color); margin-bottom: 0.25rem;">
+        <div class="mb-2">
+            <div class="row-between text-sm muted mb-1">
                 <span>{{ cycle.completed_puzzles }} / {{ cycle.total_puzzles }} puzzles</span>
                 <span>{{ cycle_progress_percent }}%</span>
             </div>
-            <progress value="{{ cycle_progress_percent }}" max="100" style="width: 100%;"></progress>
+            <progress value="{{ cycle_progress_percent }}" max="100"></progress>
         </div>
 
         {% if cycle_themes_with_elo %}
             <div>
-                <small style="display: block; margin-bottom: 0.5rem; color: var(--pico-muted-color);">Temas a entrenar esta semana:</small>
-                <div style="display: flex; flex-wrap: wrap; gap: 0.5rem;">
+                <small class="block mb-1 muted">Temas a entrenar esta semana:</small>
+                <div class="chip-row">
                     {% for entry in cycle_themes_with_elo %}
-                        <span class="priority-badge" style="background: var(--pico-color-fuchsia-100); color: var(--pico-color-fuchsia-800);">
+                        <span class="priority-badge">
                             {{ entry.name }}
                             {% if entry.elo is not None %}
                                 <strong>{{ entry.elo }}</strong>
@@ -115,51 +113,47 @@
                 </div>
             </div>
         {% endif %}
-    </article>
+    </div>
 </section>
 
 <!-- Objetivos de la semana -->
-<section style="margin-bottom: 2rem;">
+<section>
     <h3>Objetivos de la semana</h3>
-    <article>
-        <div style="display: flex; flex-direction: column; gap: 1rem;">
-
-            <!-- Puzzles -->
-            <div>
-                <div style="display: flex; justify-content: space-between; font-size: 0.85rem; margin-bottom: 0.25rem;">
-                    <span>Puzzles del ciclo</span>
-                    <span>{{ cycle.completed_puzzles }} / {{ cycle.total_puzzles }} ({{ cycle_progress_percent }}%)</span>
-                </div>
-                <progress value="{{ cycle_progress_percent }}" max="100" style="width: 100%;"></progress>
+    <div class="panel row-stack">
+        <!-- Puzzles -->
+        <div>
+            <div class="row-between text-sm mb-1">
+                <span>Puzzles del ciclo</span>
+                <span>{{ cycle.completed_puzzles }} / {{ cycle.total_puzzles }} ({{ cycle_progress_percent }}%)</span>
             </div>
-
-            <!-- Blitz Tactics -->
-            <div>
-                <div style="display: flex; justify-content: space-between; font-size: 0.85rem; margin-bottom: 0.25rem;">
-                    <span>Blitz Tactics</span>
-                    <span>{{ blitz_completed }} / {{ blitz_target }} ({{ blitz_progress_percent }}%)</span>
-                </div>
-                <progress value="{{ blitz_progress_percent }}" max="100" style="width: 100%;"></progress>
-            </div>
-
-            <!-- Vision Rush -->
-            <div>
-                <div style="display: flex; justify-content: space-between; font-size: 0.85rem; margin-bottom: 0.25rem;">
-                    <span>Vision Rush</span>
-                    <span>{{ vision_completed }} / {{ vision_target }} ({{ vision_progress_percent }}%)</span>
-                </div>
-                <progress value="{{ vision_progress_percent }}" max="100" style="width: 100%;"></progress>
-            </div>
-
+            <progress value="{{ cycle_progress_percent }}" max="100"></progress>
         </div>
-    </article>
+
+        <!-- Blitz Tactics -->
+        <div>
+            <div class="row-between text-sm mb-1">
+                <span>Blitz Tactics</span>
+                <span>{{ blitz_completed }} / {{ blitz_target }} ({{ blitz_progress_percent }}%)</span>
+            </div>
+            <progress value="{{ blitz_progress_percent }}" max="100"></progress>
+        </div>
+
+        <!-- Vision Rush -->
+        <div>
+            <div class="row-between text-sm mb-1">
+                <span>Vision Rush</span>
+                <span>{{ vision_completed }} / {{ vision_target }} ({{ vision_progress_percent }}%)</span>
+            </div>
+            <progress value="{{ vision_progress_percent }}" max="100"></progress>
+        </div>
+    </div>
 </section>
 
 <!-- Logout -->
-<div style="text-align: center; margin-top: 2rem;">
+<div class="text-center mt-3">
     <form method="post" action="{% url 'logout' %}">
         {% csrf_token %}
-        <button type="submit" class="secondary">Cerrar sesión</button>
+        <button type="submit"  class="btn btn--ghost">>Cerrar sesión</button>
     </form>
 </div>
 

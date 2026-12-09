@@ -7,16 +7,16 @@
 
 <p class="muted">Registro de puzzles realizados en modo libre (no afecta Elo).</p>
 
-<div class="stats-container">
-    <div class="stat-box">
-        <div class="stat-box__label">Total</div>
-        <div class="stat-box__value">{{ total_count }}</div>
+<div class="stats-grid">
+    <div class="stat">
+        <div class="stat__label">Total</div>
+        <div class="stat__value">{{ total_count }}</div>
     </div>
 
-    <div class="stat-box stat-box--solved">
-        <div class="stat-box__label">Resueltos</div>
-        <div class="stat-box__value stat-box__value--solved">{{ solved_count }}</div>
-        <div class="stat-box__percentage">
+    <div class="stat stat--success">
+        <div class="stat__label">Resueltos</div>
+        <div class="stat__value text-success">{{ solved_count }}</div>
+        <div class="stat__pct">
             {% if total_count > 0 %}
                 {% widthratio solved_count total_count 100 %}%
             {% else %}
@@ -25,10 +25,10 @@
         </div>
     </div>
 
-    <div class="stat-box stat-box--failed">
-        <div class="stat-box__label">Fallidos</div>
-        <div class="stat-box__value stat-box__value--failed">{{ failed_count }}</div>
-        <div class="stat-box__percentage">
+    <div class="stat stat--danger">
+        <div class="stat__label">Fallidos</div>
+        <div class="stat__value text-danger">{{ failed_count }}</div>
+        <div class="stat__pct">
             {% if total_count > 0 %}
                 {% widthratio failed_count total_count 100 %}%
             {% else %}
@@ -40,8 +40,8 @@
 
 <hr>
 
-<div class="overflow-x-auto">
-    <table class="data-table">
+<div class="table-wrap">
+    <table class="table">
         <thead>
             <tr>
                 <th>Fecha</th>
@@ -63,26 +63,26 @@
                     <td>{{ attempt.rating_min }} - {{ attempt.rating_max }}</td>
                     <td>
                         {% if attempt.solved %}
-                            <span class="text-green font-weight-bold">Resuelto</span>
+                            <span class="text-green fw-bold">Resuelto</span>
                         {% else %}
-                            <span class="text-red font-weight-bold">Fallido</span>
+                            <span class="text-red fw-bold">Fallido</span>
                         {% endif %}
                     </td>
                     <td>
                         <a
                             href="{% url 'free_training_retry' puzzle_id=attempt.puzzle_id %}?theme={{ attempt.theme_lichess_name }}&rating_min={{ attempt.rating_min }}&rating_max={{ attempt.rating_max }}"
-                            class="button-link"
+                            class="btn btn--sm"
                         >Repetir</a>
                         <a
                             target="_blank"
                             href="https://lichess.org/training/{{ attempt.puzzle_id }}"
-                            class="button-link"
+                            class="btn btn--sm"
                         >Lichess</a>
                     </td>
                 </tr>
             {% empty %}
                 <tr>
-                    <td colspan="6" class="text-center padding-2">
+                    <td colspan="6" class="text-center p-2">
                         No hay puzzles registrados en modo libre.
                     </td>
                 </tr>
@@ -92,8 +92,8 @@
 </div>
 
 {% if page_obj %}
-<nav class="pagination pagination-container">
-    <ul class="pagination-list">
+<nav class="pager">
+    <ul>
         {% if page_obj.has_previous %}
             <li><a href="?page={{ page_obj.previous_page_number }}">Anterior</a></li>
         {% endif %}

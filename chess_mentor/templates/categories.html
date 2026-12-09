@@ -4,8 +4,8 @@
 {% block content %}
 <h1>Categorías de documentos</h1>
 
-<div class="container" style="max-width: 600px;">
-    <form method="post" style="margin-bottom: 2rem;">
+<div class="container max-w-600" >
+    <form method="post" class="mb-2">
         {% csrf_token %}
         <label for="name">
             Nueva categoría
@@ -15,7 +15,7 @@
             Descripción (opcional)
             <textarea id="description" name="description" rows="2" placeholder="Descripción"></textarea>
         </label>
-        <button type="submit">Crear categoría</button>
+        <button type="submit" class="btn btn--primary">Crear categoría</button>
     </form>
 
     {% if categories %}
@@ -41,6 +41,6 @@
     <p class="muted">No hay categorías creadas.</p>
     {% endif %}
 
-    <a href="{% url 'documents' %}" class="margin-top-1">← Volver a documentos</a>
+    <a href="{% url 'documents' %}" class="mt-1">← Volver a documentos</a>
 </div>
 {% endblock %}

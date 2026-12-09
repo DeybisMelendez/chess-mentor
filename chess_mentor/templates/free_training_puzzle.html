@@ -8,10 +8,10 @@
 <script type="module" src="https://unpkg.com/chessboard-element/bundled/chessboard-element.bundled.js"></script>
 
 <article>
-    <header style="text-align: center;">
+    <header class="text-center">
         <h3>Entrenamiento libre</h3>
         {% if is_shared %}
-            <p class="muted" style="font-size: 0.9rem;">Puzzle compartido</p>
+            <p class="muted text-sm" >Puzzle compartido</p>
         {% endif %}
         <p>
             {% if theme %}
@@ -21,41 +21,41 @@
             {% endif %}
             | Rating del puzzle: <strong>{{ puzzle.rating }}</strong>
         </p>
-        <p class="muted" style="font-size: 0.9rem;">
+        <p class="muted text-sm" >
             Dificultad: {{ rating_min }} - {{ rating_max }} (no afecta Elo)
         </p>
     </header>
 
-    <div style="text-align: center; margin: 0.5rem 0 1rem;">
-        <button id="skip-btn" type="button" class="outline">Saltar puzzle</button>
-        <button id="share-btn" type="button" class="outline">Copiar enlace</button>
-        <a href="{% url 'free_training_start' %}" role="button" class="outline">Cambiar tema/dificultad</a>
+    <div class="text-center mb-2">
+        <button id="skip-btn" type="button" class="btn btn--outline">Saltar puzzle</button>
+        <button id="share-btn" type="button" class="btn btn--outline">Copiar enlace</button>
+        <a href="{% url 'free_training_start' %}" class="btn btn--outline">Cambiar tema/dificultad</a>
     </div>
 
-    <p id="status" style="text-align: center;"></p>
-    <div class="grid">
-        <div id="result" style="display: none;">
-            <div id="result-msg" style="text-align: center;"></div>
+    <p id="status" class="text-center"></p>
+    <div class="cols cols-2">
+        <div id="result" class="hidden">
+            <div id="result-msg" class="text-center"></div>
 
-            <div style="text-align: center; margin-top: 1rem;">
-                <button id="next-puzzle-btn" style="display: none;">
+            <div class="text-center mt-1">
+                <button id="next-puzzle-btn" class="btn btn--primary hidden">
                     Siguiente puzzle
                 </button>
-                <button id="retry-puzzle-btn" style="display: none;" class="outline">
+                <button id="retry-puzzle-btn" class="hidden btn btn--outline" >
                     Repetir puzzle
                 </button>
             </div>
         </div>
 
         <div>
-            <p id="turn-indicator" style="text-align: center; font-weight: bold;"></p>
+            <p id="turn-indicator" class="text-center fw-bold"></p>
             <chess-board
-                style="width: 100%; max-width: 480px; height: auto; margin: auto; display: block;"
+               
                 position="{{ puzzle.fen }}"
                 orientation="{{ puzzle.orientation }}"
                 draggable-pieces>
             </chess-board>
-            <div style="text-align: center; margin-bottom: 0.5rem;">
+            <div class="text-center mb-1">
                 <label>
                     Auto promover al coronar:
                     <select id="promotion-select">
@@ -186,7 +186,7 @@ document.addEventListener("DOMContentLoaded", () => {
         }
 
         function showResult(solved) {
-            resultBox.style.display = "block";
+            resultBox.classList.remove("hidden");
             resultMsg.innerHTML = solved
                 ? "<h4>✅ Puzzle resuelto</h4>"
                 : "<h4>❌ Movimiento incorrecto</h4>";
@@ -195,8 +195,8 @@ document.addEventListener("DOMContentLoaded", () => {
                 statusEl.textContent = "✅ Puzzle resuelto";
             }
 
-            nextBtn.style.display = "inline-block";
-            retryBtn.style.display = "inline-block";
+            nextBtn.classList.remove("hidden");
+            retryBtn.classList.remove("hidden");
         }
 
         /* =======================

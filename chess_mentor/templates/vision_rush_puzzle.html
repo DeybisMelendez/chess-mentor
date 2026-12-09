@@ -7,7 +7,7 @@
 <script type="module" src="https://unpkg.com/chessboard-element/bundled/chessboard-element.bundled.js"></script>
 
  <article>
-    <header style="text-align: center;">
+    <header class="text-center">
         <h3>Vision Rush</h3>
         <p>
             Ejercicio <strong>{{ current_exercise }}</strong> de <strong>{{ total_exercises }}</strong> |
@@ -16,45 +16,45 @@
         <progress id="progress" value="{{ current_exercise }}" max="{{ total_exercises }}"></progress>
     </header>
 
-    <div class="grid">
+    <div class="cols cols-2">
         <!-- Fase de memorización -->
         <div id="memorization-phase">
-            <div class="grid" style="grid-template-columns: 1fr 1fr; gap: 2rem; align-items: center;">
+            <div class="cols cols-2" >
                 <!-- Tablero -->
-                <div style="text-align: center;">
-                    <div id="turn-indicator" style="margin-bottom: 1rem; font-size: 1.1rem; font-weight: bold;">
+                <div class="text-center">
+                    <div id="turn-indicator" class="mb-2 text-lg fw-bold">
                         {% if turn == 'w' %}
-                            <span style="color: #333;">♔ Mueven las blancas</span>
+                            <span class="soft">♔ Mueven las blancas</span>
                         {% else %}
-                            <span style="color: #333;">♚ Mueven las negras</span>
+                            <span class="soft">♚ Mueven las negras</span>
                         {% endif %}
                     </div>
                     <chess-board
-                        style="width: 100%; max-width: 400px; height: auto; margin: auto; display: block;"
+                       
                         position="{{ exercise.fen }}">
                     </chess-board>
                 </div>
                 
                 <!-- Instrucciones y botón -->
-                <div style="text-align: left;">
-                    <div style="margin-bottom: 2rem;">
-                        <h4 style="margin-bottom: 0.5rem;">Instrucciones</h4>
-                        <p style="color: var(--pico-muted-color); font-size: 0.95rem; line-height: 1.4;">
+                <div class="text-left">
+                    <div class="mb-2">
+                        <h4 class="mb-1">Instrucciones</h4>
+                        <p class="muted text-sm">
                             Observa atentamente el tablero y memoriza la posición completa.
                             Presta atención a:
                         </p>
-                        <ul style="color: var(--pico-muted-color); font-size: 0.9rem; padding-left: 1.2rem;">
+                        <ul class="muted text-sm">
                             <li>Ubicación de todas las piezas</li>
                             <li>Color de cada pieza</li>
                             <li>Quién tiene el turno</li>
                         </ul>
                     </div>
                     
-                    <div style="text-align: center;">
-                        <button id="start-exercise-btn" class="primary" style="padding: 0.8rem 2rem; font-size: 1.1rem;">
+                    <div class="text-center">
+                        <button id="start-exercise-btn" class="btn btn--primary btn--lg" >
                             Realizar ejercicio
                         </button>
-                        <p style="margin-top: 1rem; color: var(--pico-muted-color); font-size: 0.9rem;">
+                        <p class="mt-1 muted text-sm">
                             Cuando hayas memorizado la posición, haz clic aquí para continuar.
                         </p>
                     </div>
@@ -63,32 +63,32 @@
         </div>
 
         <!-- Fase de pregunta (inicialmente oculta) -->
-        <div id="question-phase" style="display: none;">
-            <div style="text-align: center; margin-bottom: 2rem;">
+        <div id="question-phase" class="hidden">
+            <div class="text-center mb-3">
                 <h4>Responde la siguiente pregunta</h4>
-                <div id="question" style="margin: 1.5rem 0; font-size: 1.3rem; font-weight: bold; min-height: 3rem; padding: 1rem; background-color: var(--pico-card-background-color); border-radius: 8px;">
+                <div id="question" class="panel text-xl fw-bold my-2">
                     {{ exercise.question.text }}
                 </div>
                 
-                <div style="max-width: 400px; margin: 0 auto;">
+                <div class="max-w-400 mx-auto">
                     <label>
                         Tu respuesta:
-                        <input type="text" id="answer-input" placeholder="Ingresa tu respuesta" autocomplete="off" style="font-size: 1.1rem; padding: 0.8rem;">
+                        <input type="text" id="answer-input" placeholder="Ingresa tu respuesta" autocomplete="off" class="text-lg">
                     </label>
-                    <button id="submit-answer" style="margin-top: 1rem; padding: 0.8rem 2rem;">Enviar respuesta</button>
-                    <p id="feedback" style="margin-top: 1rem;"></p>
+                    <button id="submit-answer" class="btn btn--primary btn--lg mt-1">Enviar respuesta</button>
+                    <p id="feedback" class="mt-1"></p>
                 </div>
             </div>
         </div>
 
         <!-- Fase de resultados (inicialmente oculta) -->
-        <div id="results-phase" style="display: none;">
-            <div class="grid" style="grid-template-columns: 1fr 1fr; gap: 2rem; align-items: start;">
+        <div id="results-phase" class="hidden">
+            <div class="cols cols-2" >
                 <!-- Tablero y resultado -->
-                <div style="text-align: center;">
-                    <div style="margin-bottom: 1rem;">
+                <div class="text-center">
+                    <div class="mb-1">
                         <h4>Posición original</h4>
-                        <div id="result-turn-indicator" style="margin-bottom: 1rem; font-size: 1.1rem;">
+                        <div id="result-turn-indicator" class="mb-2 text-lg">
                             {% if turn == 'w' %}
                                 <span>♔ Mueven las blancas</span>
                             {% else %}
@@ -98,24 +98,24 @@
                     </div>
                     <chess-board
                         id="result-board"
-                        style="width: 100%; max-width: 400px; height: auto; margin: auto; display: block;"
+                       
                         position="{{ exercise.fen }}">
                     </chess-board>
                 </div>
                 
                 <!-- Resumen del ejercicio -->
                 <div>
-                    <div id="exercise-summary" style="background-color: var(--pico-card-background-color); border-radius: 8px; padding: 1.5rem; box-shadow: 0 2px 8px rgba(0,0,0,0.1);">
-                        <h4 style="margin-bottom: 1rem;">Resultado del ejercicio</h4>
+                    <div id="exercise-summary" class="panel panel--pad-lg">
+                        <h4 class="mb-1">Resultado del ejercicio</h4>
                         <div id="summary-content">
                             <!-- Aquí se mostrará el resultado dinámicamente -->
                         </div>
                         
-                        <div id="navigation-buttons" style="margin-top: 2rem; text-align: center;">
-                            <button id="next-exercise-btn" style="display: none; margin: 0.5rem;">
+                        <div id="navigation-buttons" class="text-center mt-3">
+                            <button id="next-exercise-btn" class="btn btn--primary hidden">
                                 Siguiente ejercicio
                             </button>
-                            <a href="{% url 'vision_rush_results' session.id %}" role="button" id="results-btn" style="display: none; margin: 0.5rem;">
+                            <a href="{% url 'vision_rush_results' session.id %}" id="results-btn" class="hidden btn" >
                                 Ver resultados finales
                             </a>
                         </div>
@@ -178,9 +178,9 @@ document.addEventListener("DOMContentLoaded", () => {
         
         function showExerciseResults(sessionStatus, solved, userAnswer) {
             // Ocultar fase de pregunta
-            questionPhase.style.display = 'none';
+            questionPhase.classList.add("hidden");
             // Mostrar fase de resultados
-            resultsPhase.style.display = 'block';
+            resultsPhase.classList.remove("hidden");
             
             // Actualizar fallos
             failuresDisplay.textContent = sessionStatus.failures;
@@ -188,33 +188,33 @@ document.addEventListener("DOMContentLoaded", () => {
             // Construir resumen del ejercicio
             let html = '';
             if (solved) {
-                html += '<div style="color: green; font-size: 1.2rem; margin-bottom: 1rem;">✅ Respuesta correcta</div>';
+                html += '<div class="text-green text-lg mb-2">✅ Respuesta correcta</div>';
             } else {
-                html += '<div style="color: red; font-size: 1.2rem; margin-bottom: 1rem;">❌ Respuesta incorrecta</div>';
+                html += '<div class="text-red text-lg mb-2">❌ Respuesta incorrecta</div>';
             }
             
-            html += '<div style="margin-bottom: 1.5rem;">';
+            html += '<div class="mb-2">';
             html += `<p><strong>Pregunta:</strong><br>${EXERCISE.question.text}</p>`;
-            html += `<p><strong>Tu respuesta:</strong><br><span style="background-color: var(--pico-background-color); padding: 0.3rem 0.6rem; border-radius: 4px;">${userAnswer}</span></p>`;
-            html += `<p><strong>Respuesta correcta:</strong><br><span style="background-color: var(--pico-background-color); padding: 0.3rem 0.6rem; border-radius: 4px;">${EXERCISE.correct_answer}</span></p>`;
+            html += `<p><strong>Tu respuesta:</strong><br><span class="badge">${userAnswer}</span></p>`;
+            html += `<p><strong>Respuesta correcta:</strong><br><span class="badge">${EXERCISE.correct_answer}</span></p>`;
             html += '</div>';
             
             // Resumen de sesión
-            html += '<div style="border-top: 1px solid var(--pico-muted-border-color); padding-top: 1rem;">';
+            html += '<div class="panel">';
             html += `<p><strong>Progreso de la sesión:</strong></p>`;
             html += `<p>Ejercicios resueltos: <strong>${sessionStatus.score}</strong> de {{ total_exercises }}</p>`;
             html += `<p>Fallos: <strong>${sessionStatus.failures}</strong> de 3</p>`;
             
             if (!sessionStatus.is_active) {
-                html += '<p style="color: var(--pico-primary); margin-top: 1rem;"><strong>Sesión terminada</strong></p>';
+                html += '<p class="text-green mt-1"><strong>Sesión terminada</strong></p>';
                 if (sessionStatus.failures >= 3) {
                     html += '<p>Has alcanzado 3 fallos.</p>';
                 } else if (sessionStatus.current_exercise_index >= {{ total_exercises }}) {
                     html += '<p>¡Completaste todos los ejercicios!</p>';
                 }
-                resultsBtn.style.display = 'inline-block';
+                resultsBtn.classList.remove("hidden");
             } else {
-                nextBtn.style.display = 'inline-block';
+                nextBtn.classList.remove("hidden");
             }
             html += '</div>';
             
@@ -279,9 +279,9 @@ document.addEventListener("DOMContentLoaded", () => {
                 // Registrar fin del tiempo de memorización
                 memorizationEndTime = performance.now();
                 // Ocultar fase de memorización
-                memorizationPhase.style.display = 'none';
+                memorizationPhase.classList.add("hidden");
                 // Mostrar fase de pregunta
-                questionPhase.style.display = 'block';
+                questionPhase.classList.remove("hidden");
                 // Registrar inicio del tiempo de respuesta
                 responseStartTime = performance.now();
                 // Enfocar el campo de respuesta
