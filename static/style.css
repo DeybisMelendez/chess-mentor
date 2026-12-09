@@ -258,6 +258,10 @@ hr {
   max-width: 1140px;
   margin: 0 auto;
   padding: var(--cm-space-6) var(--cm-space-5) var(--cm-space-7);
+
+  /* Permite a los layouts internos consultar el ancho realmente
+     disponible mediante container queries (ver .puzzle-layout). */
+  container: page / inline-size;
 }
 
 .page > h1:first-child,
@@ -1355,23 +1359,36 @@ tbody tr:hover {
 chess-board {
   display: block;
   width: 100%;
-  max-width: 480px;
+  max-width: 560px;
   aspect-ratio: 1 / 1;
   margin-inline: auto;
   border-radius: var(--cm-radius-md);
   overflow: hidden;
   box-shadow: var(--cm-shadow-lg);
 
-  /* Tema oscuro del tablero (chessboard-element) */
-  --light-color: #3d4a5c;
-  --dark-color: #212a36;
-  --highlight-color: rgba(217, 164, 65, 0.55);
+  /* Tema oscuro del tablero (chessboard-element).
+     Las casillas son lo bastante luminosas para que las piezas con
+     contorno blanco se lean con claridad. */
+  --light-color: #7d8ea3;
+  --dark-color: #4a5a70;
+  --highlight-color: rgba(217, 164, 65, 0.6);
 }
 
-chess-board--sm {
-  max-width: 400px;
+/* La librería fija el color de la notación al color contrario al de su
+   casilla, lo que la deja ilegible sobre las casillas claras.
+   Se sobreescribe con ::part() para que sea legible sobre ambas. */
+chess-board::part(notation) {
+  color: rgba(255, 255, 255, 0.92);
+  font-weight: 700;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
 }
 
+/* El borde #404040 viene hardcodeado en la librería. */
+chess-board::part(board) {
+  border: 1px solid var(--cm-border-strong);
+}
+
+/* Contenedor unificado para centrar el tablero y sus controles */
 .board-wrap {
   display: flex;
   flex-direction: column;
@@ -1390,6 +1407,55 @@ chess-board--sm {
   margin: var(--cm-space-5) 0;
   aspect-ratio: auto;
   min-height: 560px;
+}
+
+/* --------------------------------------------------------------------------
+   18b. Layout de los modos de puzzle
+   -------------------------------------------------------------------------- */
+.puzzle-layout {
+  display: grid;
+
+  /* Por defecto una sola columna: en movil el resultado va debajo del
+     tablero. */
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--cm-space-5);
+  align-items: start;
+}
+
+/* Cuando hay sitio, el resultado se coloca a la derecha del tablero.
+   La columna del resultado usa "auto" para que colapse a 0 cuando el panel
+   esta oculto (display:none); con una columna fija el espacio se reservaba
+   siempre y el tablero quedaba descentrado y aplastado.
+
+   La consulta se hace contra .page (el contenedor), porque un elemento no
+   puede consultarse a si mismo. Se usa el ancho del contenedor y no el del
+   viewport porque el drawer lateral se lleva 260px en escritorio. */
+@container page (min-width: 700px) {
+  .puzzle-layout {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+}
+
+/* El panel de resultado necesita ancho para ser legible. */
+@container page (min-width: 780px) {
+  .puzzle-layout > #result {
+    min-width: 300px;
+  }
+}
+
+/* Vision Rush: tablero e instrucciones / resumen en dos columnas */
+.vision-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--cm-space-5);
+  align-items: center;
+}
+
+@media (min-width: 1000px) {
+  .vision-layout {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: start;
+  }
 }
 
 /* --------------------------------------------------------------------------
@@ -1538,6 +1604,16 @@ chess-board--sm {
   .chart-box--xl {
     height: 280px;
   }
+
+  .puzzle-layout,
+  .vision-layout {
+    gap: var(--cm-space-4);
+  }
+
+  /* El tablero ocupa todo el ancho disponible en movil */
+  chess-board {
+    max-width: 100%;
+  }
 }
 
 @media (max-width: 480px) {
@@ -1562,5 +1638,10 @@ chess-board--sm {
   .chip-row,
   .row-center {
     justify-content: stretch;
+  }
+
+  /* En movil el select de promocion no debe empujar el tablero */
+  .board-controls label {
+    margin-bottom: 0;
   }
 }

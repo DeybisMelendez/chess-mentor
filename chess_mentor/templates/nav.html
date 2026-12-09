@@ -20,9 +20,13 @@
     aria-label="Menú principal"
 >
     <div class="drawer__header">
-        <span>♞ Chess Mentor</span>
+        <span class="drawer__brand">
+            <span aria-hidden="true">♞</span>
+            <span>Chess Mentor</span>
+        </span>
         <button class="drawer__close" type="button" aria-label="Cerrar menú">
-            &times;
+            <span class="drawer__close-icon drawer__close-icon--close" aria-hidden="true">&times;</span>
+            <span class="drawer__close-icon drawer__close-icon--collapse" aria-hidden="true">&#171;</span>
         </button>
     </div>
 

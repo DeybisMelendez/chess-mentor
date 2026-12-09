@@ -33,7 +33,27 @@
     </div>
 
     <p id="status" class="text-center"></p>
-    <div class="cols cols-2">
+    <div class="puzzle-layout">
+        <div class="board-wrap">
+            <p id="turn-indicator" class="text-center fw-bold"></p>
+            <chess-board
+                position="{{ puzzle.fen }}"
+                orientation="{{ puzzle.orientation }}"
+                draggable-pieces>
+            </chess-board>
+            <div class="text-center mb-1 board-controls">
+                <label>
+                    Auto promover al coronar:
+                    <select id="promotion-select">
+                        <option value="q">Dama</option>
+                        <option value="r">Torre</option>
+                        <option value="b">Alfil</option>
+                        <option value="n">Caballo</option>
+                    </select>
+                </label>
+            </div>
+        </div>
+
         <div id="result" class="hidden">
             <div id="result-msg" class="text-center"></div>
 
@@ -44,27 +64,6 @@
                 <button id="retry-puzzle-btn" class="hidden btn btn--outline" >
                     Repetir puzzle
                 </button>
-            </div>
-        </div>
-
-        <div>
-            <p id="turn-indicator" class="text-center fw-bold"></p>
-            <chess-board
-               
-                position="{{ puzzle.fen }}"
-                orientation="{{ puzzle.orientation }}"
-                draggable-pieces>
-            </chess-board>
-            <div class="text-center mb-1">
-                <label>
-                    Auto promover al coronar:
-                    <select id="promotion-select">
-                        <option value="q">Dama</option>
-                        <option value="r">Torre</option>
-                        <option value="b">Alfil</option>
-                        <option value="n">Caballo</option>
-                    </select>
-                </label>
             </div>
         </div>
     </div>

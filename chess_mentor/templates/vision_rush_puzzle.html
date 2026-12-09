@@ -16,13 +16,13 @@
         <progress id="progress" value="{{ current_exercise }}" max="{{ total_exercises }}"></progress>
     </header>
 
-    <div class="cols cols-2">
+    <div class="puzzle-layout">
         <!-- Fase de memorización -->
         <div id="memorization-phase">
-            <div class="cols cols-2" >
+            <div class="vision-layout">
                 <!-- Tablero -->
-                <div class="text-center">
-                    <div id="turn-indicator" class="mb-2 text-lg fw-bold">
+                <div class="board-wrap">
+                    <div id="turn-indicator" class="mb-2 text-lg fw-bold text-center">
                         {% if turn == 'w' %}
                             <span class="soft">♔ Mueven las blancas</span>
                         {% else %}
@@ -30,12 +30,10 @@
                         {% endif %}
                     </div>
                     <chess-board
-                       
                         position="{{ exercise.fen }}">
                     </chess-board>
                 </div>
-                
-                <!-- Instrucciones y botón -->
+
                 <div class="text-left">
                     <div class="mb-2">
                         <h4 class="mb-1">Instrucciones</h4>
@@ -83,22 +81,21 @@
 
         <!-- Fase de resultados (inicialmente oculta) -->
         <div id="results-phase" class="hidden">
-            <div class="cols cols-2" >
+            <div class="vision-layout">
                 <!-- Tablero y resultado -->
-                <div class="text-center">
-                    <div class="mb-1">
+                <div class="board-wrap">
+                    <div class="mb-1 text-center">
                         <h4>Posición original</h4>
                         <div id="result-turn-indicator" class="mb-2 text-lg">
                             {% if turn == 'w' %}
-                                <span>♔ Mueven las blancas</span>
+                                <span class="soft">♔ Mueven las blancas</span>
                             {% else %}
-                                <span>♚ Mueven las negras</span>
+                                <span class="soft">♚ Mueven las negras</span>
                             {% endif %}
                         </div>
                     </div>
                     <chess-board
                         id="result-board"
-                       
                         position="{{ exercise.fen }}">
                     </chess-board>
                 </div>

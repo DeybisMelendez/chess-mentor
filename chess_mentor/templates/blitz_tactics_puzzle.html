@@ -30,8 +30,28 @@
     </div>
 
     <p id="status" class="text-center"></p>
-    <div class="cols cols-2">
-         <div id="result" class="hidden">
+    <div class="puzzle-layout">
+        <div class="board-wrap">
+            <p id="turn-indicator" class="text-center fw-bold"></p>
+            <chess-board
+                position="{{ puzzle.fen }}"
+                orientation="{{ puzzle.orientation }}"
+                draggable-pieces>
+            </chess-board>
+            <div class="text-center mb-1 board-controls">
+            <label>
+                Auto promover al coronar:
+                <select id="promotion-select">
+                    <option value="q">Dama</option>
+                    <option value="r">Torre</option>
+                    <option value="b">Alfil</option>
+                    <option value="n">Caballo</option>
+                </select>
+            </label>
+        </div>
+        </div>
+
+        <div id="result" class="hidden">
             <div id="session-result" class="panel text-center mt-1"></div>
 
             <div class="text-center mt-1">
@@ -45,26 +65,6 @@
                     Ver resultados
                 </a>
             </div>
-        </div>
-
-        <div>
-            <p id="turn-indicator" class="text-center fw-bold"></p>
-            <chess-board
-               
-                position="{{ puzzle.fen }}"
-                orientation="{{ puzzle.orientation }}"
-                draggable-pieces>
-            </chess-board>
-            <div class="text-center mb-1">
-            <label>
-                Auto promover al coronar:
-                <select id="promotion-select">
-                    <option value="q">Dama</option>
-                    <option value="r">Torre</option>
-                    <option value="b">Alfil</option>
-                    <option value="n">Caballo</option>
-                </select>
-            </label>
         </div>
     </div>
 </article>
