@@ -18,10 +18,10 @@
         <progress id="progress" value="{{ current_puzzle }}" max="{{ total_puzzles }}"></progress>
     </header>
 
-    <div class="mt-1">
+    <div class="mt-3">
         <details>
             <summary>Temas de la sesión (tus 10 temas más débiles)</summary>
-            <div class="chip-row mt-1">
+            <div class="chip-row mt-3">
                 {% for theme in weakest_themes %}
                 <span class="theme-badge">{{ theme.name }}</span>
                 {% endfor %}
@@ -38,7 +38,7 @@
                 orientation="{{ puzzle.orientation }}"
                 draggable-pieces>
             </chess-board>
-            <div class="text-center mb-1 board-controls">
+            <div class="text-center mb-3 board-controls">
             <label>
                 Auto promover al coronar:
                 <select id="promotion-select">
@@ -52,9 +52,9 @@
         </div>
 
         <div id="result" class="hidden">
-            <div id="session-result" class="panel text-center mt-1"></div>
+            <div id="session-result" class="panel text-center mt-3"></div>
 
-            <div class="text-center mt-1">
+            <div class="text-center mt-3">
                 <button
                     id="next-puzzle-btn"
                     class="btn btn--primary hidden"
@@ -209,6 +209,12 @@ document.addEventListener("DOMContentLoaded", () => {
         const styleEl = document.createElement("style");
         document.head.appendChild(styleEl);
 
+        /* Los colores salen de los tokens --cm-* del design system.
+           Se leen del tablero para no duplicar los valores en el JS. */
+        const boardStyles = getComputedStyle(document.querySelector("chess-board"));
+        const MOVE_PLAYER = boardStyles.getPropertyValue("--cm-move-player").trim();
+        const MOVE_OPPONENT = boardStyles.getPropertyValue("--cm-move-opponent").trim();
+
         function highlight(from, to, color) {
             styleEl.textContent = `
                 chess-board::part(${from}),
@@ -238,7 +244,7 @@ document.addEventListener("DOMContentLoaded", () => {
             if (eloChanges && eloChanges.length > 0) {
                 html += `<h4>${solved ? '✅ Puzzle resuelto' : '❌ Movimiento incorrecto'}</h4>`;
                 html += `<p><strong>Cambios de Elo:</strong></p>`;
-                html += `<div class="chip-row mt-1">`;
+                html += `<div class="chip-row mt-3">`;
                 eloChanges.forEach(c => {
                     const delta = c.new - c.old;
                     html += `
@@ -362,7 +368,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
             // Primera jugada del rival
             setTimeout(() => {
-                playMove(SOLUTION[moveIndex], "#2196f3");
+                playMove(SOLUTION[moveIndex], MOVE_OPPONENT);
             }, 600);
 
             /* ========= Drag start ========= */
@@ -431,7 +437,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
                 // Jugada correcta
                 board.setPosition(game.fen());
-                highlight(move.from, move.to, "#ffc107");
+                highlight(move.from, move.to, MOVE_PLAYER);
                 updateTurn();
                 moveIndex++;
                 playSound(getMoveSound(move));
@@ -446,7 +452,7 @@ document.addEventListener("DOMContentLoaded", () => {
                  // Juega el rival
                 locked = true;
                 setTimeout(() => {
-                    playMove(SOLUTION[moveIndex], "#2196f3");
+                    playMove(SOLUTION[moveIndex], MOVE_OPPONENT);
                 }, 600);
             });
         }

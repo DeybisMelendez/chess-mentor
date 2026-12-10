@@ -3,7 +3,7 @@
 
 {% block content %}
 
-<header class="text-center mb-3">
+<header class="text-center mb-6">
     <h1>{{ user.username }}</h1>
     <p class="text-xl">
         Elo General: <strong class="text-gold">{{ elo.elo }}</strong>
@@ -38,7 +38,7 @@
     <h3>Debilidades vs Fortalezas</h3>
     <div class="cols cols-2">
         <div>
-            <small class="text-center mb-1 text-red fw-bold">Más débiles</small>
+            <small class="text-center mb-3 text-red fw-bold">Más débiles</small>
             {% if weakest_themes %}
                 <ul class="plain-list">
                     {% for entry in weakest_themes %}
@@ -53,7 +53,7 @@
             {% endif %}
         </div>
         <div>
-            <small class="text-center mb-1 text-green fw-bold">Más fuertes</small>
+            <small class="text-center mb-3 text-green fw-bold">Más fuertes</small>
             {% if strongest_themes %}
                 <ul class="plain-list">
                     {% for entry in strongest_themes %}
@@ -74,7 +74,7 @@
 <section>
     <h3>Ciclo actual</h3>
     <div class="panel">
-        <div class="cols cols-3 text-center mb-2">
+        <div class="cols cols-3 text-center mb-5">
             <div>
                 <small class="muted">{{ cycle.start_date }} — {{ cycle.end_date }}</small>
             </div>
@@ -90,8 +90,8 @@
             </div>
         </div>
 
-        <div class="mb-2">
-            <div class="row-between text-sm muted mb-1">
+        <div class="mb-5">
+            <div class="row-between text-sm muted mb-3">
                 <span>{{ cycle.completed_puzzles }} / {{ cycle.total_puzzles }} puzzles</span>
                 <span>{{ cycle_progress_percent }}%</span>
             </div>
@@ -100,7 +100,7 @@
 
         {% if cycle_themes_with_elo %}
             <div>
-                <small class="block mb-1 muted">Temas a entrenar esta semana:</small>
+                <small class="block mb-3 muted">Temas a entrenar esta semana:</small>
                 <div class="chip-row">
                     {% for entry in cycle_themes_with_elo %}
                         <span class="priority-badge">
@@ -122,7 +122,7 @@
     <div class="panel row-stack">
         <!-- Puzzles -->
         <div>
-            <div class="row-between text-sm mb-1">
+            <div class="row-between text-sm mb-3">
                 <span>Puzzles del ciclo</span>
                 <span>{{ cycle.completed_puzzles }} / {{ cycle.total_puzzles }} ({{ cycle_progress_percent }}%)</span>
             </div>
@@ -131,7 +131,7 @@
 
         <!-- Blitz Tactics -->
         <div>
-            <div class="row-between text-sm mb-1">
+            <div class="row-between text-sm mb-3">
                 <span>Blitz Tactics</span>
                 <span>{{ blitz_completed }} / {{ blitz_target }} ({{ blitz_progress_percent }}%)</span>
             </div>
@@ -140,7 +140,7 @@
 
         <!-- Vision Rush -->
         <div>
-            <div class="row-between text-sm mb-1">
+            <div class="row-between text-sm mb-3">
                 <span>Vision Rush</span>
                 <span>{{ vision_completed }} / {{ vision_target }} ({{ vision_progress_percent }}%)</span>
             </div>
@@ -150,7 +150,7 @@
 </section>
 
 <!-- Logout -->
-<div class="text-center mt-3">
+<div class="text-center mt-6">
     <form method="post" action="{% url 'logout' %}">
         {% csrf_token %}
         <button type="submit"  class="btn btn--ghost">>Cerrar sesión</button>

@@ -5,7 +5,7 @@
 <h1>Tags de documentos</h1>
 
 <div class="container max-w-600" >
-    <form method="post" class="mb-2">
+    <form method="post" class="mb-5">
         {% csrf_token %}
         <label for="name">
             Nuevo tag
@@ -24,6 +24,6 @@
     <p class="muted">No hay tags creados.</p>
     {% endif %}
 
-    <a href="{% url 'documents' %}" class="mt-1">← Volver a documentos</a>
+    <a href="{% url 'documents' %}" class="mt-3">← Volver a documentos</a>
 </div>
 {% endblock %}

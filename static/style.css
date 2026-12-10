@@ -61,19 +61,28 @@
   --cm-info-border: rgba(88, 166, 255, 0.36);
   --cm-info-strong: #79c0ff;
 
+  /* Overlay (backdrop del drawer) */
+  --cm-overlay: rgba(3, 6, 10, 0.6);
+
+  /* Tablero de ajedrez (chessboard-element) */
+  --cm-board-light: #7d8ea3;
+  --cm-board-dark: #4a5a70;
+  --cm-board-highlight: rgba(217, 164, 65, 0.6);
+
+  /* Resaltado de jugadas sobre el tablero */
+  --cm-move-player: #ffc107;
+  --cm-move-opponent: #2196f3;
+
   /* Formas */
   --cm-radius-sm: 6px;
   --cm-radius-md: 10px;
   --cm-radius-lg: 14px;
-  --cm-radius-xl: 20px;
   --cm-radius-full: 999px;
 
   /* Sombras */
   --cm-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
   --cm-shadow-md: 0 4px 14px rgba(0, 0, 0, 0.35);
   --cm-shadow-lg: 0 12px 34px rgba(0, 0, 0, 0.45);
-  --cm-shadow-glow:
-    0 0 0 1px var(--cm-accent-border), 0 6px 20px rgba(63, 185, 80, 0.16);
 
   /* Tipografía */
   --cm-font-sans:
@@ -164,6 +173,15 @@ h4 {
   font-size: 1rem;
 }
 
+h5 {
+  font-size: 0.9375rem;
+}
+
+h6 {
+  font-size: 0.875rem;
+  color: var(--cm-text-soft);
+}
+
 p {
   margin: 0 0 var(--cm-space-4);
 }
@@ -220,14 +238,24 @@ hr {
 }
 
 ::selection {
-  background: var(--cm-accent-soft);
-  color: var(--cm-text);
+  background: var(--cm-accent);
+  color: var(--cm-text-inverse);
 }
 
 :focus-visible {
   outline: 2px solid var(--cm-accent);
   outline-offset: 2px;
   border-radius: var(--cm-radius-sm);
+}
+
+/* El outline global usa un radio pequeño; los componentes con radio mayor
+   necesitan el suyo para que el foco no quede descuadrado. */
+.btn:focus-visible,
+.badge:focus-visible,
+.alert:focus-visible,
+.chess-board:focus-visible {
+  border-radius: inherit;
+  outline-offset: 3px;
 }
 
 /* Scrollbar oscura */
@@ -275,10 +303,6 @@ hr {
   margin-inline: auto;
 }
 
-.container--narrow {
-  max-width: 600px;
-}
-
 article {
   display: block;
 }
@@ -308,6 +332,7 @@ section {
 /* Filas flex */
 .row {
   display: flex;
+  align-items: center;
   gap: var(--cm-space-2);
 }
 
@@ -512,6 +537,9 @@ select {
   cursor: pointer;
   appearance: none;
   padding-right: 2.25rem;
+
+  /* El color del chevron va congelado en el SVG (stroke=%238b98a9) porque
+     data-URIs no admiten var(). Es el valor de --cm-text-muted. */
   background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238b98a9' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
   background-repeat: no-repeat;
   background-position: right 0.7rem center;
@@ -523,6 +551,8 @@ select[multiple] {
   background-image: none;
 }
 
+/* Los checkboxes y radios no llevan el margen superior del reset de inputs:
+   se alinean con el texto de la etiqueta. */
 input[type="checkbox"],
 input[type="radio"] {
   width: 1.05rem;
@@ -535,6 +565,7 @@ input[type="radio"] {
   vertical-align: middle;
   cursor: pointer;
   accent-color: var(--cm-accent);
+  flex: 0 0 auto;
 }
 
 input[type="radio"] {
@@ -676,6 +707,7 @@ progress::-moz-progress-bar {
 /* --------------------------------------------------------------------------
    8. Tablas
    -------------------------------------------------------------------------- */
+/* Contenedor con scroll horizontal. Aporta el marco, el radio y el fondo. */
 .table-wrap {
   width: 100%;
   overflow-x: auto;
@@ -690,12 +722,20 @@ table {
   font-size: 0.9375rem;
 }
 
-/* Tabla dentro de un contenedor con scroll horizontal */
+/* Tabla suelta, sin contenedor con scroll: dibuja su propio marco. */
 .table {
   border: 1px solid var(--cm-border);
   border-radius: var(--cm-radius-lg);
   background: var(--cm-surface);
   overflow: hidden;
+}
+
+/* Cuando la tabla ya vive dentro de .table-wrap el marco es del contenedor:
+   se quitan el borde y el radio propios para no duplicarlos. */
+.table-wrap .table {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
 }
 
 thead th {
@@ -733,19 +773,20 @@ tbody tr:hover {
   background: rgba(255, 255, 255, 0.025);
 }
 
-.row-solved {
+/* Estado de una fila de tabla (resuelto / fallido). */
+.bg-solved {
   background: var(--cm-success-soft);
 }
 
-.row-failed {
+.bg-failed {
   background: var(--cm-danger-soft);
 }
 
-.row-solved:hover {
+.bg-solved:hover {
   background: rgba(63, 185, 80, 0.2);
 }
 
-.row-failed:hover {
+.bg-failed:hover {
   background: rgba(248, 81, 73, 0.2);
 }
 
@@ -806,10 +847,6 @@ tbody tr:hover {
   font-size: 0.8125rem;
 }
 
-.text-xs {
-  font-size: 0.75rem;
-}
-
 .text-sm {
   font-size: 0.875rem;
 }
@@ -820,10 +857,6 @@ tbody tr:hover {
 
 .text-xl {
   font-size: 1.375rem;
-}
-
-.text-2xl {
-  font-size: 1.75rem;
 }
 
 .fw-bold {
@@ -846,14 +879,6 @@ tbody tr:hover {
   color: var(--cm-danger-strong);
 }
 
-.text-danger {
-  color: var(--cm-danger-strong);
-}
-
-.text-success {
-  color: var(--cm-success-strong);
-}
-
 .text-green {
   color: var(--cm-success-strong);
 }
@@ -872,6 +897,20 @@ tbody tr:hover {
 
 .text-muted {
   color: var(--cm-text-muted);
+}
+
+/* Alias semánticos de los colores de estado. Mismos valores que
+   .text-red / .text-green para poder hablar en términos del dominio. */
+.text-danger {
+  color: var(--cm-danger-strong);
+}
+
+.text-success {
+  color: var(--cm-success-strong);
+}
+
+.text-warning {
+  color: var(--cm-warning-strong);
 }
 
 /* --------------------------------------------------------------------------
@@ -942,6 +981,66 @@ tbody tr:hover {
 }
 
 /* --------------------------------------------------------------------------
+   11b. Tarjeta de documento
+   -------------------------------------------------------------------------- */
+.doc-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cm-space-3);
+  width: 100%;
+  max-width: 400px;
+  padding: var(--cm-space-4);
+  border: 1px solid var(--cm-border);
+  border-radius: var(--cm-radius-lg);
+  background: var(--cm-surface);
+  box-shadow: var(--cm-shadow-sm);
+  transition:
+    border-color var(--cm-transition),
+    box-shadow var(--cm-transition);
+}
+
+.doc-card:hover {
+  border-color: var(--cm-border-strong);
+  box-shadow: var(--cm-shadow-md);
+}
+
+.doc-card__header {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cm-space-2);
+}
+
+.doc-card__header h3 {
+  margin: 0;
+}
+
+.doc-card__tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--cm-space-1);
+}
+
+.doc-card__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--cm-space-2);
+  margin-top: auto;
+}
+
+/* Formulario de filtros: los selects se alinean en una fila. */
+.filter-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--cm-space-3);
+}
+
+.filter-row select {
+  width: auto;
+  min-width: 180px;
+  margin-top: 0;
+}
+
+/* --------------------------------------------------------------------------
    12. Listas planas (sin viñetas) y filas de datos
    -------------------------------------------------------------------------- */
 .plain-list {
@@ -1008,7 +1107,9 @@ tbody tr:hover {
   letter-spacing: 0.07em;
 }
 
-.stat__value {
+/* El valor grande lo comparten .stat__value y .skill__value. */
+.stat__value,
+.skill__value {
   color: var(--cm-text);
   font-size: 1.75rem;
   font-weight: 700;
@@ -1041,8 +1142,9 @@ tbody tr:hover {
   color: var(--cm-success-strong);
 }
 
+/* El badge necesita un fondo distinto al de la tarjeta para que se lea. */
 .stat--success .stat__pct {
-  background: var(--cm-success-soft);
+  background: var(--cm-surface-3);
   color: var(--cm-success-strong);
 }
 
@@ -1056,7 +1158,7 @@ tbody tr:hover {
 }
 
 .stat--danger .stat__pct {
-  background: var(--cm-danger-soft);
+  background: var(--cm-surface-3);
   color: var(--cm-danger-strong);
 }
 
@@ -1066,7 +1168,7 @@ tbody tr:hover {
 }
 
 .stat--info .stat__pct {
-  background: var(--cm-info-soft);
+  background: var(--cm-surface-3);
   color: var(--cm-info-strong);
 }
 
@@ -1097,13 +1199,6 @@ tbody tr:hover {
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.05em;
-}
-
-.skill__value {
-  color: var(--cm-text);
-  font-size: 1.75rem;
-  font-weight: 700;
-  line-height: 1.1;
 }
 
 /* --------------------------------------------------------------------------
@@ -1353,6 +1448,55 @@ tbody tr:hover {
   font-size: 0.8125rem;
 }
 
+/* Variante con lista: el reset global de <ul> deja viñetas y margen,
+   así que se neutralizan para que la paginación se vea igual que la
+   variante con botones. */
+.pager ul {
+  display: flex;
+  align-items: center;
+  gap: var(--cm-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pager li {
+  margin: 0;
+}
+
+.pager a,
+.pager li > strong {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 2rem;
+  height: 2rem;
+  padding: 0 0.6rem;
+  border: 1px solid var(--cm-border);
+  border-radius: var(--cm-radius-sm);
+  background: var(--cm-surface-2);
+  color: var(--cm-text-soft);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition:
+    background-color var(--cm-transition),
+    border-color var(--cm-transition),
+    color var(--cm-transition);
+}
+
+.pager a:hover {
+  border-color: var(--cm-accent-border);
+  background: var(--cm-accent-soft);
+  color: var(--cm-accent-strong);
+}
+
+.pager li > strong {
+  border-color: var(--cm-accent-border);
+  background: var(--cm-accent-soft);
+  color: var(--cm-accent-strong);
+}
+
 /* --------------------------------------------------------------------------
    18. Tablero de ajedrez
    -------------------------------------------------------------------------- */
@@ -1369,9 +1513,9 @@ chess-board {
   /* Tema oscuro del tablero (chessboard-element).
      Las casillas son lo bastante luminosas para que las piezas con
      contorno blanco se lean con claridad. */
-  --light-color: #7d8ea3;
-  --dark-color: #4a5a70;
-  --highlight-color: rgba(217, 164, 65, 0.6);
+  --light-color: var(--cm-board-light);
+  --dark-color: var(--cm-board-dark);
+  --highlight-color: var(--cm-board-highlight);
 }
 
 /* La librería fija el color de la notación al color contrario al de su
@@ -1461,27 +1605,30 @@ chess-board::part(board) {
 /* --------------------------------------------------------------------------
    19. Utilidades de espaciado
    -------------------------------------------------------------------------- */
-.mt-1 {
+/* La escala numérica sigue a los tokens --cm-space-*: .mt-3 es 0.75rem,
+   .mt-5 es 1.5rem, .mt-6 es 2rem, etc. Solo se definen los pasos que
+   se usan en los templates. */
+.mt-3 {
   margin-top: var(--cm-space-3);
 }
 
-.mt-2 {
+.mt-5 {
   margin-top: var(--cm-space-5);
 }
 
-.mt-3 {
+.mt-6 {
   margin-top: var(--cm-space-6);
 }
 
-.mb-1 {
+.mb-3 {
   margin-bottom: var(--cm-space-3);
 }
 
-.mb-2 {
+.mb-5 {
   margin-bottom: var(--cm-space-5);
 }
 
-.mb-3 {
+.mb-6 {
   margin-bottom: var(--cm-space-6);
 }
 
@@ -1493,11 +1640,11 @@ chess-board::part(board) {
   margin-inline: auto;
 }
 
-.my-1 {
+.my-3 {
   margin-block: var(--cm-space-3);
 }
 
-.my-2 {
+.my-5 {
   margin-block: var(--cm-space-5);
 }
 
@@ -1521,10 +1668,6 @@ chess-board::part(board) {
   cursor: pointer;
 }
 
-.w-full {
-  width: 100%;
-}
-
 .max-w-400 {
   max-width: 400px;
 }
@@ -1539,10 +1682,6 @@ chess-board::part(board) {
 
 .mr-1 {
   margin-right: var(--cm-space-2);
-}
-
-.overflow-x {
-  overflow-x: auto;
 }
 
 .hidden {
@@ -1560,7 +1699,10 @@ chess-board::part(board) {
 
 @media (max-width: 768px) {
   .page {
-    padding: var(--cm-space-5) var(--cm-space-4) var(--cm-space-6);
+    /* El boton del drawer esta fijo arriba a la izquierda: se reserva su
+       altura para que el titulo no quede debajo. */
+    padding: calc(var(--cm-space-5) + 2.75rem) var(--cm-space-4)
+      var(--cm-space-6);
   }
 
   .cols,
@@ -1618,7 +1760,8 @@ chess-board::part(board) {
 
 @media (max-width: 480px) {
   .page {
-    padding: var(--cm-space-4) var(--cm-space-3) var(--cm-space-5);
+    padding: calc(var(--cm-space-4) + 2.75rem) var(--cm-space-3)
+      var(--cm-space-5);
   }
 
   .stats-grid {
@@ -1630,18 +1773,57 @@ chess-board::part(board) {
     padding: var(--cm-space-2);
   }
 
+  /* Los botones ocupan todo el ancho para poder pulsarlos cómodamente,
+     salvo los que viven dentro de una tabla o de una fila de acciones,
+     donde deben seguir siendo compactos. */
   .btn {
     width: 100%;
   }
 
+  .table .btn,
+  .table-wrap .btn,
+  .chip-row .btn,
+  .row .btn,
+  .row-wrap .btn {
+    width: auto;
+  }
+
+  /* Las filas y listas de chips reparten el espacio sobrante entre sus
+     elementos en lugar de dejar huecos al final. */
   .row-wrap,
   .chip-row,
   .row-center {
-    justify-content: stretch;
+    justify-content: space-between;
   }
 
   /* En movil el select de promocion no debe empujar el tablero */
   .board-controls label {
     margin-bottom: 0;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   21. Preferencias del sistema
+   -------------------------------------------------------------------------- */
+/* Quien pide menos movimiento no debe ver transiciones ni animaciones. */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  /* Las transformaciones de hover desplazan el contenido: se anulan. */
+  .btn:hover,
+  .stat:hover,
+  .skill:hover {
+    transform: none;
   }
 }

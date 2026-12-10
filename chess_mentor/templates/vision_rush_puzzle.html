@@ -22,7 +22,7 @@
             <div class="vision-layout">
                 <!-- Tablero -->
                 <div class="board-wrap">
-                    <div id="turn-indicator" class="mb-2 text-lg fw-bold text-center">
+                    <div id="turn-indicator" class="mb-5 text-lg fw-bold text-center">
                         {% if turn == 'w' %}
                             <span class="soft">♔ Mueven las blancas</span>
                         {% else %}
@@ -35,8 +35,8 @@
                 </div>
 
                 <div class="text-left">
-                    <div class="mb-2">
-                        <h4 class="mb-1">Instrucciones</h4>
+                    <div class="mb-5">
+                        <h4 class="mb-3">Instrucciones</h4>
                         <p class="muted text-sm">
                             Observa atentamente el tablero y memoriza la posición completa.
                             Presta atención a:
@@ -52,7 +52,7 @@
                         <button id="start-exercise-btn" class="btn btn--primary btn--lg" >
                             Realizar ejercicio
                         </button>
-                        <p class="mt-1 muted text-sm">
+                        <p class="mt-3 muted text-sm">
                             Cuando hayas memorizado la posición, haz clic aquí para continuar.
                         </p>
                     </div>
@@ -62,9 +62,9 @@
 
         <!-- Fase de pregunta (inicialmente oculta) -->
         <div id="question-phase" class="hidden">
-            <div class="text-center mb-3">
+            <div class="text-center mb-6">
                 <h4>Responde la siguiente pregunta</h4>
-                <div id="question" class="panel text-xl fw-bold my-2">
+                <div id="question" class="panel text-xl fw-bold my-5">
                     {{ exercise.question.text }}
                 </div>
                 
@@ -73,8 +73,8 @@
                         Tu respuesta:
                         <input type="text" id="answer-input" placeholder="Ingresa tu respuesta" autocomplete="off" class="text-lg">
                     </label>
-                    <button id="submit-answer" class="btn btn--primary btn--lg mt-1">Enviar respuesta</button>
-                    <p id="feedback" class="mt-1"></p>
+                    <button id="submit-answer" class="btn btn--primary btn--lg mt-3">Enviar respuesta</button>
+                    <p id="feedback" class="mt-3"></p>
                 </div>
             </div>
         </div>
@@ -84,9 +84,9 @@
             <div class="vision-layout">
                 <!-- Tablero y resultado -->
                 <div class="board-wrap">
-                    <div class="mb-1 text-center">
+                    <div class="mb-3 text-center">
                         <h4>Posición original</h4>
-                        <div id="result-turn-indicator" class="mb-2 text-lg">
+                        <div id="result-turn-indicator" class="mb-5 text-lg">
                             {% if turn == 'w' %}
                                 <span class="soft">♔ Mueven las blancas</span>
                             {% else %}
@@ -103,12 +103,12 @@
                 <!-- Resumen del ejercicio -->
                 <div>
                     <div id="exercise-summary" class="panel panel--pad-lg">
-                        <h4 class="mb-1">Resultado del ejercicio</h4>
+                        <h4 class="mb-3">Resultado del ejercicio</h4>
                         <div id="summary-content">
                             <!-- Aquí se mostrará el resultado dinámicamente -->
                         </div>
                         
-                        <div id="navigation-buttons" class="text-center mt-3">
+                        <div id="navigation-buttons" class="text-center mt-6">
                             <button id="next-exercise-btn" class="btn btn--primary hidden">
                                 Siguiente ejercicio
                             </button>
@@ -185,12 +185,12 @@ document.addEventListener("DOMContentLoaded", () => {
             // Construir resumen del ejercicio
             let html = '';
             if (solved) {
-                html += '<div class="text-green text-lg mb-2">✅ Respuesta correcta</div>';
+                html += '<div class="text-green text-lg mb-5">✅ Respuesta correcta</div>';
             } else {
-                html += '<div class="text-red text-lg mb-2">❌ Respuesta incorrecta</div>';
+                html += '<div class="text-red text-lg mb-5">❌ Respuesta incorrecta</div>';
             }
             
-            html += '<div class="mb-2">';
+            html += '<div class="mb-5">';
             html += `<p><strong>Pregunta:</strong><br>${EXERCISE.question.text}</p>`;
             html += `<p><strong>Tu respuesta:</strong><br><span class="badge">${userAnswer}</span></p>`;
             html += `<p><strong>Respuesta correcta:</strong><br><span class="badge">${EXERCISE.correct_answer}</span></p>`;
@@ -203,7 +203,7 @@ document.addEventListener("DOMContentLoaded", () => {
             html += `<p>Fallos: <strong>${sessionStatus.failures}</strong> de 3</p>`;
             
             if (!sessionStatus.is_active) {
-                html += '<p class="text-green mt-1"><strong>Sesión terminada</strong></p>';
+                html += '<p class="text-green mt-3"><strong>Sesión terminada</strong></p>';
                 if (sessionStatus.failures >= 3) {
                     html += '<p>Has alcanzado 3 fallos.</p>';
                 } else if (sessionStatus.current_exercise_index >= {{ total_exercises }}) {
@@ -292,21 +292,21 @@ document.addEventListener("DOMContentLoaded", () => {
                 const userAnswer = answerInput.value.trim();
                 if (!userAnswer) {
                     feedbackEl.textContent = "Por favor, ingresa una respuesta.";
-                    feedbackEl.style.color = "orange";
+                    feedbackEl.className = "mt-3 text-warning";
                     return;
                 }
-                
+
                 // Comparar con respuesta correcta (insensible a mayúsculas y espacios)
                 const correct = EXERCISE.correct_answer.trim().toLowerCase();
                 const user = userAnswer.toLowerCase();
-                
+
                 if (user === correct) {
                     feedbackEl.textContent = "✅ Respuesta correcta";
-                    feedbackEl.style.color = "green";
+                    feedbackEl.className = "mt-3 text-green";
                     submit(true);
                 } else {
                     feedbackEl.textContent = `❌ Respuesta incorrecta. La respuesta correcta es: ${correct}`;
-                    feedbackEl.style.color = "red";
+                    feedbackEl.className = "mt-3 text-red";
                     submit(false);
                 }
             });

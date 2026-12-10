@@ -13,7 +13,7 @@
     </header>
 
     {% if active %}
-        <div class="text-center my-1">
+        <div class="text-center my-3">
             <a href="{% url 'free_training_puzzle' %}" class="btn">Continuar puzzle</a>
         </div>
         <hr>
@@ -39,7 +39,7 @@
             {% endfor %}
         </select>
 
-        <label for="difficulty" class="mt-1">Dificultad</label>
+        <label for="difficulty" class="mt-3">Dificultad</label>
         <select id="difficulty" name="difficulty">
             {% for key, range in difficulties.items %}
                 <option
@@ -51,7 +51,7 @@
             {% endfor %}
         </select>
 
-        <div class="text-center mt-2">
+        <div class="text-center mt-5">
             <button type="submit" class="btn btn--primary">Empezar</button>
         </div>
     </form>

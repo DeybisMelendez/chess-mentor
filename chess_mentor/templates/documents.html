@@ -5,8 +5,8 @@
 <h1>Documentos</h1>
 
 <div class="container">
-    <div>
-            <form method="get">
+    <div class="filter-row">
+            <form method="get" class="filter-row">
                 <select name="category" onchange="this.form.submit()">
                     <option value="">Todas las categorías</option>
                     {% for cat in categories %}
@@ -25,7 +25,7 @@
                 </select>
             </form>
         {% if request.user.is_superuser %}
-        <div>
+        <div class="row-wrap">
             <a href="{% url 'document_upload' %}" class="btn">Subir documento</a>
             <a href="{% url 'categories' %}" class="btn btn--ghost">Categorías</a>
             <a href="{% url 'tags' %}" class="btn btn--ghost">Tags</a>
@@ -36,15 +36,15 @@
     {% if documents %}
     <div class="chip-row">
         {% for doc in documents %}
-        <article style= "max-width: 400px; width: 100%; margin: 1rem;">
-                <header>
+        <article class="doc-card">
+                <header class="doc-card__header">
                     <h3>
                         <a href="{{ doc.file.url }}" target="_blank">{{ doc.title }}</a>
                     </h3>
                     {% if doc.description %}
                     <p>{{ doc.description }}</p>
                     {% endif %}
-                    <div>
+                    <div class="doc-card__tags">
                         <span class="badge">{{ doc.category.name }}</span>
                         {% for tag in doc.tags.all %}
                         <span class="priority-badge">{{ tag.name }}</span>
@@ -52,20 +52,20 @@
                     </div>
                     <small class="muted">Subido por {{ doc.uploaded_by.username }} el {{ doc.created_at|date:"Y-m-d" }}</small>
                 </header>
-                <div>
+                <div class="doc-card__actions">
                     <a href="{{ doc.file.url }}" target="_blank" class="btn btn--ghost">Ver PDF</a>
                     {% if request.user.is_superuser %}
                     <a href="{% url 'document_edit' doc.id %}" class="btn">Editar</a>
                     {% endif %}
+                    {% if request.user.is_superuser %}
+                    <form method="post" action="{% url 'document_delete' doc.id %}">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn--outline" onclick="return confirm('¿Eliminar este documento?');">
+                            Eliminar
+                        </button>
+                    </form>
+                    {% endif %}
                 </div>
-                {% if request.user.is_superuser %}
-                <form method="post" action="{% url 'document_delete' doc.id %}">
-                    {% csrf_token %}
-                    <button type="submit" class="btn btn--outline" onclick="return confirm('¿Eliminar este documento?');">
-                        Eliminar
-                    </button>
-                </form>
-                {% endif %}
         </article>
         {% endfor %}
     </div>

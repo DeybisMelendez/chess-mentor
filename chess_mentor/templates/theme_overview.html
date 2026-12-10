@@ -24,38 +24,40 @@
     {% endif %}
 
     {% if category.trainable_themes %}
-        <table>
-            <thead>
-                <tr>
-                    <th>Tema</th>
-                    <th>Elo</th>
-                    <th>Último entrenamiento</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for theme in category.trainable_themes %}
-                {% with theme_elo=theme.theme_elo.0 %}
-                <tr>
-                    <td>
-                        <strong>{{ theme.name }}</strong>
-                        {% if theme.description %}
-                            <br>
-                            <small class="muted">{{ theme.description }}</small>
-                        {% endif %}
-                    </td>
-                    <td x-data='{elo: {{theme_elo.elo}}}' x-text="elo" :class="elo < eloCategory-100 ? 'text-red' : elo > eloCategory+100 ? 'text-green' : 'text-blue'"></td>
-                    <td>
-                        {% if theme_elo.last_trained %}
-                            {{ theme_elo.last_trained|date:"Y-m-d" }}
-                        {% else %}
-                            Nunca
-                        {% endif %}
-                    </td>
-                </tr>
-                {% endwith %}
-                {% endfor %}
-            </tbody>
-        </table>
+        <div class="table-wrap">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Tema</th>
+                        <th>Elo</th>
+                        <th>Último entrenamiento</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for theme in category.trainable_themes %}
+                    {% with theme_elo=theme.theme_elo.0 %}
+                    <tr>
+                        <td>
+                            <strong>{{ theme.name }}</strong>
+                            {% if theme.description %}
+                                <br>
+                                <small class="muted">{{ theme.description }}</small>
+                            {% endif %}
+                        </td>
+                        <td x-data='{elo: {{theme_elo.elo}}}' x-text="elo" :class="elo < eloCategory-100 ? 'text-red' : elo > eloCategory+100 ? 'text-green' : 'text-blue'"></td>
+                        <td>
+                            {% if theme_elo.last_trained %}
+                                {{ theme_elo.last_trained|date:"Y-m-d" }}
+                            {% else %}
+                                Nunca
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endwith %}
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
     {% else %}
         <p class="muted">No hay temas entrenables en esta categoría.</p>
     {% endif %}

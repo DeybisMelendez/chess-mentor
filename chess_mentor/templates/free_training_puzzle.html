@@ -26,7 +26,7 @@
         </p>
     </header>
 
-    <div class="text-center mb-2">
+    <div class="text-center mb-5">
         <button id="skip-btn" type="button" class="btn btn--outline">Saltar puzzle</button>
         <button id="share-btn" type="button" class="btn btn--outline">Copiar enlace</button>
         <a href="{% url 'free_training_start' %}" class="btn btn--outline">Cambiar tema/dificultad</a>
@@ -41,7 +41,7 @@
                 orientation="{{ puzzle.orientation }}"
                 draggable-pieces>
             </chess-board>
-            <div class="text-center mb-1 board-controls">
+            <div class="text-center mb-3 board-controls">
                 <label>
                     Auto promover al coronar:
                     <select id="promotion-select">
@@ -57,7 +57,7 @@
         <div id="result" class="hidden">
             <div id="result-msg" class="text-center"></div>
 
-            <div class="text-center mt-1">
+            <div class="text-center mt-3">
                 <button id="next-puzzle-btn" class="btn btn--primary hidden">
                     Siguiente puzzle
                 </button>
@@ -164,6 +164,12 @@ document.addEventListener("DOMContentLoaded", () => {
          * ======================= */
         const styleEl = document.createElement("style");
         document.head.appendChild(styleEl);
+
+        /* Los colores salen de los tokens --cm-* del design system.
+           Se leen del tablero para no duplicar los valores en el JS. */
+        const boardStyles = getComputedStyle(document.querySelector("chess-board"));
+        const MOVE_PLAYER = boardStyles.getPropertyValue("--cm-move-player").trim();
+        const MOVE_OPPONENT = boardStyles.getPropertyValue("--cm-move-opponent").trim();
 
         function highlight(from, to, color) {
             styleEl.textContent = `
@@ -314,7 +320,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
             // Primera jugada del rival
             setTimeout(() => {
-                playMove(SOLUTION[moveIndex], "#2196f3");
+                playMove(SOLUTION[moveIndex], MOVE_OPPONENT);
             }, 600);
 
             /* ========= Drag start ========= */
@@ -378,7 +384,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 }
 
                 board.setPosition(game.fen());
-                highlight(move.from, move.to, "#ffc107");
+                highlight(move.from, move.to, MOVE_PLAYER);
                 updateTurn();
                 moveIndex++;
                 playSound(getMoveSound(move));
@@ -391,7 +397,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
                 locked = true;
                 setTimeout(() => {
-                    playMove(SOLUTION[moveIndex], "#2196f3");
+                    playMove(SOLUTION[moveIndex], MOVE_OPPONENT);
                 }, 600);
             });
         }

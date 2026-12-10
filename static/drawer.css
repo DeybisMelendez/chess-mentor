@@ -44,13 +44,13 @@
   position: fixed;
   inset: 0;
   z-index: 1000;
-  background: rgba(3, 6, 10, 0.6);
+  background: var(--cm-overlay);
   backdrop-filter: blur(3px);
   opacity: 0;
   visibility: hidden;
   transition:
-    opacity 0.2s ease,
-    visibility 0.2s ease;
+    opacity var(--cm-transition),
+    visibility var(--cm-transition);
 }
 
 .drawer-backdrop.is-open {
@@ -210,14 +210,18 @@ body.drawer-open {
   main.page {
     /* El drawer ocupa 260px a la izquierda; el contenido fluye a su derecha.
        `width: 100%` + `margin-left` desbordaría, por eso se calcula el ancho
-       restante y se anula el `margin: 0 auto` de .page. */
+       restante y se anula el `margin: 0 auto` de .page.
+       Se transiciona tambien el max-width para que el contenido se ajuste
+       al mismo ritmo que el ancho del drawer. */
     width: auto;
     max-width: calc(100% - 260px);
     margin-left: 260px;
     margin-right: 0;
     padding-left: var(--cm-space-6);
     padding-right: var(--cm-space-6);
-    transition: margin-left 0.25s ease;
+    transition:
+      margin-left 0.25s ease,
+      max-width 0.25s ease;
   }
 
   /* Drawer colapsado: queda un rail angosto con el logo */

@@ -45,43 +45,45 @@
         </div>
     </div>
     
-    <div class="mt-2">
+    <div class="mt-5">
         <h3>Detalle de intentos</h3>
         {% if attempts %}
-            <table role="grid">
-                <thead>
-                    <tr>
-                        <th>#</th>
-                        <th>Puzzle ID</th>
-                        <th>Resultado</th>
-                        <th>Tiempo usado</th>
-                        <th>Fecha</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for attempt in attempts %}
-                    <tr>
-                        <td>{{ forloop.counter }}</td>
-                        <td>{{ attempt.puzzle_id|truncatechars:10 }}</td>
-                        <td>
-                            {% if attempt.solved %}
-                                <span class="text-green">✅</span>
-                            {% else %}
-                                <span class="text-red">❌</span>
-                            {% endif %}
-                        </td>
-                        <td>{% if attempt.time_taken %}{{ attempt.time_taken }}s{% else %}--{% endif %}</td>
-                        <td>{{ attempt.created_at|date:"H:i" }}</td>
-                    </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
+            <div class="table-wrap">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>Puzzle ID</th>
+                            <th>Resultado</th>
+                            <th>Tiempo usado</th>
+                            <th>Fecha</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for attempt in attempts %}
+                        <tr>
+                            <td>{{ forloop.counter }}</td>
+                            <td><code>{{ attempt.puzzle_id|truncatechars:10 }}</code></td>
+                            <td>
+                                {% if attempt.solved %}
+                                    <span class="text-green">✅</span>
+                                {% else %}
+                                    <span class="text-red">❌</span>
+                                {% endif %}
+                            </td>
+                            <td>{% if attempt.time_taken %}{{ attempt.time_taken }}s{% else %}--{% endif %}</td>
+                            <td>{{ attempt.created_at|date:"H:i" }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
         {% else %}
             <p>No hay registros de intentos.</p>
         {% endif %}
     </div>
     
-    <div class="mt-2 text-center">
+    <div class="mt-5 text-center">
         <a href="{% url 'blitz_tactics_start' %}" class="btn">Volver a Blitz Tactics</a>
         <a href="{% url 'puzzle_history' %}" class="btn btn--ghost">Ver historial completo</a>
     </div>
