@@ -1,0 +1,32 @@
+{% comment %}
+Marcado estandar del tablero usado por los modos de entrenamiento.
+
+Parametros:
+  fen         - Posicion inicial en FEN.
+  orientation - "white" o "black" (opcional).
+  board_id    - Id del elemento (opcional).
+  draggable   - Si el tablero admite arrastre de piezas. Por defecto True.
+{% endcomment %}
+
+<div class="board-wrap">
+  <p id="turn-indicator" class="text-center fw-bold"></p>
+
+  <chess-board
+    id="{{ board_id|default:'board' }}"
+    position="{{ fen }}"
+    {% if orientation %}orientation="{{ orientation }}"{% endif %}
+    {% if draggable is not False %}draggable-pieces{% endif %}>
+  </chess-board>
+
+  <div class="text-center mb-3 board-controls">
+    <label>
+      Auto promover al coronar:
+      <select id="promotion-select">
+        <option value="q">Dama</option>
+        <option value="r">Torre</option>
+        <option value="b">Alfil</option>
+        <option value="n">Caballo</option>
+      </select>
+    </label>
+  </div>
+</div>

@@ -115,10 +115,21 @@ class LichessDB:
             return moves_compressed
     
     def get_board_orientation(self, fen):
-        """fen puede ser string o bytes comprimidos."""
+        """Orientacion del tablero segun las piezas del usuario.
+
+        El FEN de lichess corresponde a la posicion en la que le toca mover
+        al RIVAL: el rival ejecuta la primera jugada de la solucion y el
+        usuario responde con el color contrario.
+
+        Por eso el tablero se orienta desde el punto de vista del usuario y
+        no del rival: si en el FEN mueven las negras (el rival), el usuario
+        juega con las blancas y el tablero se ve desde las blancas.
+        """
         if isinstance(fen, bytes):
             fen = self._decompress_fen(fen)
         try:
+            # El turno del FEN es el del rival, luego el usuario juega con
+            # el color contrario.
             return "white" if fen.split()[1] == "b" else "black"
         except Exception:
             return "white"

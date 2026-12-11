@@ -4,8 +4,7 @@
 {% block content %}
 {% load static %}
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
-<script type="module" src="https://unpkg.com/chessboard-element/bundled/chessboard-element.bundled.js"></script>
+{% include "chess/_board_scripts.html" %}
 
 <article>
      <header class="text-center">
@@ -31,31 +30,13 @@
     </header>
 
     <p id="status" class="text-center"></p>
-    <div class="puzzle-layout">
-        <div class="board-wrap">
-            <p id="turn-indicator" class="text-center fw-bold"></p>
-            <chess-board
-                position="{{ puzzle.fen }}"
-                orientation="{{ puzzle.orientation }}"
-                draggable-pieces>
-            </chess-board>
-            <div class="text-center mb-3 board-controls">
-            <label>
-                Auto promover al coronar:
-                <select id="promotion-select">
-                    <option value="q">Dama</option>
-                    <option value="r">Torre</option>
-                    <option value="b">Alfil</option>
-                    <option value="n">Caballo</option>
-                </select>
-            </label>
-        </div>
-        </div>
+    <div class="puzzle-layout" id="puzzle-layout">
+        {% include "chess/_board.html" with fen=puzzle.fen orientation=puzzle.orientation %}
 
         <div id="result" class="hidden">
-            <div id="elo-result"></div>
+            <div id="elo-result" class="result-panel"></div>
 
-            <div class="text-center mt-3">
+            <div class="text-center">
                 <button
                     id="next-puzzle-btn"
                     class="btn btn--primary hidden"
@@ -69,303 +50,125 @@
 
 {{ puzzle.moves|json_script:"solution-data" }}
 
-<script>
+<script type="module">
+import {
+    PuzzleSession,
+    configureSounds,
+    registerAudioUnlock,
+} from "{% static 'js/chess/index.js' %}";
+
 document.addEventListener("DOMContentLoaded", () => {
+    const PUZZLE_ID = "{{ puzzle.puzzle_id }}";
+    const SUBMIT_URL = "{% url 'submit_puzzle' %}";
+    const CSRF_TOKEN = "{{ csrf_token }}";
+    const SOLUTION = JSON.parse(
+        document.getElementById("solution-data").textContent,
+    );
 
-    const PuzzleApp = (() => {
+    configureSounds({
+        move: "{% static 'sounds/Move.mp3' %}",
+        capture: "{% static 'sounds/Capture.mp3' %}",
+        castle: "{% static 'sounds/Castle.mp3' %}",
+        check: "{% static 'sounds/Check.mp3' %}",
+        promote: "{% static 'sounds/Promote.mp3' %}",
+    });
+    registerAudioUnlock();
 
-        /* =======================
-         * Constantes del backend
-         * ======================= */
-        const PUZZLE_ID = "{{ puzzle.puzzle_id }}";
-        const SUBMIT_URL = "{% url 'submit_puzzle' %}";
-        const CSRF_TOKEN = "{{ csrf_token }}";
-        const SOLUTION = JSON.parse(document.getElementById('solution-data').textContent);
-        const FEN = "{{ puzzle.fen|escapejs }}";
+    const statusEl = document.getElementById("status");
+    const nextBtn = document.getElementById("next-puzzle-btn");
+    const resultBox = document.getElementById("result");
+    const eloBox = document.getElementById("elo-result");
+    const layout = document.getElementById("puzzle-layout");
 
-        /* =======================
-         * Estado interno
-         * ======================= */
-        let game;
-        let moveIndex = 0;
-        let failed = false;
-        let submitted = false;
-        let locked = false;
-        let audioUnlocked = false;
+    const session = new PuzzleSession({
+        board: "#board",
+        fen: "{{ puzzle.fen|escapejs }}",
+        solution: SOLUTION,
+        statusEl: statusEl,
+        turnEl: document.getElementById("turn-indicator"),
+        promotionSelect: document.getElementById("promotion-select"),
+    });
 
-        /* =======================
-         * Cache del DOM
-         * ======================= */
-        const board = document.querySelector("chess-board");
-        const statusEl = document.getElementById("status");
-        const turnEl = document.getElementById("turn-indicator");
-        const nextBtn = document.getElementById("next-puzzle-btn");
-        const resultBox = document.getElementById("result");
-        const eloBox = document.getElementById("elo-result");
-        const promotionSelect = document.getElementById("promotion-select");
-        const puzzleGrid = document.getElementById("puzzle-grid");
+    /**
+     * Muestra el resultado del puzzle con los cambios de Elo.
+     *
+     * El veredicto se muestra una sola vez, dentro del panel de resultado.
+     * Por eso se limpia el mensaje de estado, que el motor de puzzles ya
+     * habia escrito encima del tablero.
+     *
+     * @param {Array} eloChanges
+     * @param {boolean} solved
+     */
+    function showResult(eloChanges, solved) {
+        resultBox.classList.remove("hidden");
+        nextBtn.classList.remove("hidden");
 
-        /* =======================
-         * Sonidos
-         * ======================= */
-        const SOUNDS = {
-            move: new Audio("{% static 'sounds/Move.mp3' %}"),
-            capture: new Audio("{% static 'sounds/Capture.mp3' %}"),
-            castle: new Audio("{% static 'sounds/Castle.mp3' %}"),
-            check: new Audio("{% static 'sounds/Check.mp3' %}"),
-            promote: new Audio("{% static 'sounds/Promote.mp3' %}"),
-        };
+        // El layout pasa a dos columnas: tablero a la izquierda y resultado
+        // a la derecha.
+        layout.classList.add("has-result");
 
-        function playSound(name) {
-            const audio = SOUNDS[name];
-            if (audio) {
-                audio.currentTime = 0;
-                audio.play().catch(() => {});
-            }
-        }
+        // El estado se muestra en el panel, no sobre el tablero.
+        statusEl.textContent = "";
 
-        function unlockAudio() {
-            if (audioUnlocked) return;
-            audioUnlocked = true;
-            const ctx = new (window.AudioContext || window.webkitAudioContext)();
-            if (ctx.state === "suspended") ctx.resume();
-            Object.values(SOUNDS).forEach(audio => {
-                audio.load();
-                audio.play().then(() => {
-                    audio.pause();
-                    audio.currentTime = 0;
-                }).catch(() => {});
-            });
-        }
+        let html = `
+            <h4 class="result-panel__title text-center">
+                ${solved ? "✅ Puzzle resuelto" : "❌ Movimiento incorrecto"}
+            </h4>
+            <p class="text-center"><strong>Cambios de Elo:</strong></p>
+            <div class="result-panel__elo">
+        `;
 
-        // Desbloquear audio en la primera interaccion del usuario con la pagina
-        ["click", "touchstart", "keydown"].forEach(evt => {
-            document.addEventListener(evt, unlockAudio, { once: true });
+        eloChanges.forEach((c) => {
+            const delta = c.new - c.old;
+            html += `
+                <div>
+                    ${c.name}: ${c.old} → <strong>${c.new}</strong>
+                    <span class="${delta >= 0 ? "text-green" : "text-red"}">
+                        (${delta >= 0 ? "+" : ""}${delta})
+                    </span>
+                </div>
+            `;
         });
 
-        function getMoveSound(move) {
-            if (move.promotion) return "promote";
-            if (move.flags.includes("k") || move.flags.includes("q")) return "castle";
-            if (game.in_check() || game.in_checkmate()) return "check";
-            if (move.captured) return "capture";
-            return "move";
-        }
+        html += `</div>`;
+        eloBox.innerHTML = html;
+    }
 
-        /* =======================
-         * Highlight de movimientos
-         * ======================= */
-        const styleEl = document.createElement("style");
-        document.head.appendChild(styleEl);
+    /**
+     * Envia el resultado del puzzle al servidor.
+     *
+     * @param {boolean} solved
+     */
+    function submit(solved) {
+        session.markSubmitted(solved);
 
-        /* Los colores salen de los tokens --cm-* del design system.
-           Se leen del tablero para no duplicar los valores en el JS. */
-        const boardStyles = getComputedStyle(document.querySelector("chess-board"));
-        const MOVE_PLAYER = boardStyles.getPropertyValue("--cm-move-player").trim();
-        const MOVE_OPPONENT = boardStyles.getPropertyValue("--cm-move-opponent").trim();
-
-        function highlight(from, to, color) {
-            styleEl.textContent = `
-                chess-board::part(${from}),
-                chess-board::part(${to}) {
-                    box-shadow: inset 0 0 0 4px ${color};
-                }
-            `;
-        }
-
-        /* =======================
-         * Utilidades UI
-         * ======================= */
-        function updateTurn() {
-            turnEl.textContent =
-                game.turn() === "w"
-                    ? "Juegan blancas"
-                    : "Juegan negras";
-        }
-
-          function showResult(eloChanges, solved) {
-              console.log("showResult called", eloChanges, solved);
-              resultBox.classList.remove("hidden");
-              nextBtn.classList.remove("hidden");
-
-            let html = `<div class="text-center">
-                <h4>${solved ? '✅ Puzzle resuelto' : '❌ Movimiento incorrecto'}</h4>
-                <p><strong>Cambios de Elo:</strong></p>
-                <div class="chip-row mt-3">
-            `;
-            eloChanges.forEach(c => {
-                const delta = c.new - c.old;
-                html += `
-                    <div>
-                        ${c.name}: ${c.old} → <strong>${c.new}</strong>
-                        <span class="${delta >= 0 ?"text-green" : "text-red"}">
-                            (${delta >= 0 ? "+" : ""}${delta})
-                        </span>
-                    </div>
-                `;
+        fetch(SUBMIT_URL, {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                "X-CSRFToken": CSRF_TOKEN,
+            },
+            body: JSON.stringify({
+                puzzle_id: PUZZLE_ID,
+                solved: solved,
+            }),
+        })
+            .then((res) => res.json())
+            .then((data) => {
+                if (data.status !== "ok") return;
+                showResult(data.elo_changes, data.solved);
             });
-            html += `</div></div>`;
-            eloBox.innerHTML = html;
-        }
+    }
 
-        /* =======================
-         * Submit
-         * ======================= */
-         function submit(solved) {
-             console.log("Submitting puzzle", solved);
-             if (submitted) return;
-             submitted = true;
-            locked = true;
+    session.on("solved", () => submit(true));
+    session.on("failed", () => submit(false));
 
-            fetch(SUBMIT_URL, {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json",
-                    "X-CSRFToken": CSRF_TOKEN
-                },
-                body: JSON.stringify({
-                    puzzle_id: PUZZLE_ID,
-                    solved: solved
-                })
-            })
-             .then(res => res.json())
-             .then(data => {
-                 console.log("Response from server", data);
-                 if (data.status !== "ok") return;
-                  showResult(data.elo_changes, data.solved);
-             });
-        }
+    nextBtn.addEventListener("click", () => {
+        window.location.reload();
+    });
 
-        /* =======================
-         * Ejecutar jugada (motor)
-         * ======================= */
-        function playMove(moveStr, color) {
-            const move = game.move({
-                from: moveStr.slice(0, 2),
-                to: moveStr.slice(2, 4),
-                promotion: moveStr[4]
-            });
-
-            board.setPosition(game.fen());
-            highlight(move.from, move.to, color);
-            updateTurn();
-            moveIndex++;
-            locked = false;
-
-            playSound(getMoveSound(move));
-        }
-
-        /* =======================
-         * Inicialización
-         * ======================= */
-        function init() {
-
-            game = new Chess(FEN);
-
-            statusEl.textContent = "Resuelve el puzzle";
-            updateTurn();
-
-            // Botón siguiente puzzle
-            nextBtn.addEventListener("click", () => {
-                window.location.reload();
-            });
-
-            // Primera jugada del rival
-            setTimeout(() => {
-                playMove(SOLUTION[moveIndex], MOVE_OPPONENT);
-            }, 600);
-
-            /* ========= Drag start ========= */
-            board.addEventListener("drag-start", e => {
-                unlockAudio();
-                if (locked || failed || submitted || game.game_over()) {
-                    e.preventDefault();
-                    return;
-                }
-
-                const { piece } = e.detail;
-                if (
-                    (game.turn() === "w" && piece.startsWith("b")) ||
-                    (game.turn() === "b" && piece.startsWith("w"))
-                ) {
-                    e.preventDefault();
-                }
-            });
-
-            /* ========= Drop ========= */
-            board.addEventListener("drop", e => {
-                const { source, target, setAction } = e.detail;
-
-                if (locked || failed || submitted) {
-                    setAction("snapback");
-                    return;
-                }
-
-                const expected = SOLUTION[moveIndex];
-                const promotion = promotionSelect.value || "q";
-
-                // Intentar jugada en el motor (valida legalidad)
-                const move = game.move({
-                    from: source,
-                    to: target,
-                    promotion: promotion
-                });
-
-                // Jugada ilegal
-                if (!move) {
-                    setAction("snapback");
-                    return;
-                }
-
-                // Normalizar jugada ejecutada
-                const played =
-                    move.from +
-                    move.to +
-                    (move.promotion ? move.promotion : "");
-
-                // Comparar con solución
-                if (played !== expected) {
-                    if (game.in_checkmate()) {
-                        statusEl.textContent = "✅ ¡Jaque mate! Solución alternativa";
-                        submit(true);
-                        return;
-                    }
-                    failed = true;
-                    playSound(getMoveSound(move));
-                    game.undo();
-                    setAction("snapback");
-                    statusEl.textContent = "❌ Movimiento incorrecto";
-                    submit(false);
-                    return;
-                }
-
-                // Jugada correcta
-                board.setPosition(game.fen());
-                highlight(move.from, move.to, MOVE_PLAYER);
-                updateTurn();
-                moveIndex++;
-                playSound(getMoveSound(move));
-
-                // Puzzle resuelto
-                if (!SOLUTION[moveIndex]) {
-                    statusEl.textContent = "✅ Puzzle resuelto";
-                    submit(true);
-                    return;
-                }
-
-                // Juega el rival
-                locked = true;
-                setTimeout(() => {
-                    playMove(SOLUTION[moveIndex], MOVE_OPPONENT);
-                }, 600);
-            });
-        }
-
-        return { init };
-    })();
-
-    PuzzleApp.init();
+    session.start();
 });
 </script>
-
 
 {% endblock %}

@@ -2,11 +2,11 @@
 {% block title %}Vision Rush | Ejercicio {{ current_exercise }}/{{ total_exercises }}{% endblock %}
 
 {% block content %}
+{% load static %}
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
-<script type="module" src="https://unpkg.com/chessboard-element/bundled/chessboard-element.bundled.js"></script>
+{% include "chess/_board_scripts.html" %}
 
- <article>
+<article>
     <header class="text-center">
         <h3>Vision Rush</h3>
         <p>
@@ -17,11 +17,17 @@
     </header>
 
     <div class="puzzle-layout">
-        <!-- Fase de memorización -->
+        <!--
+            El tablero es un unico elemento que se mueve entre fases: la
+            posicion no cambia, asi que el mismo tablero sirve tanto para
+            memorizar como para consultar el resultado. El contenedor
+            #board-slot se reubica dentro del .vision-layout de cada fase.
+        -->
+        <!-- Fase de memorizacion -->
         <div id="memorization-phase">
             <div class="vision-layout">
                 <!-- Tablero -->
-                <div class="board-wrap">
+                <div id="board-slot" class="board-wrap">
                     <div id="turn-indicator" class="mb-5 text-lg fw-bold text-center">
                         {% if turn == 'w' %}
                             <span class="soft">♔ Mueven las blancas</span>
@@ -30,6 +36,7 @@
                         {% endif %}
                     </div>
                     <chess-board
+                        id="board"
                         position="{{ exercise.fen }}">
                     </chess-board>
                 </div>
@@ -47,7 +54,7 @@
                             <li>Quién tiene el turno</li>
                         </ul>
                     </div>
-                    
+
                     <div class="text-center">
                         <button id="start-exercise-btn" class="btn btn--primary btn--lg" >
                             Realizar ejercicio
@@ -67,7 +74,7 @@
                 <div id="question" class="panel text-xl fw-bold my-5">
                     {{ exercise.question.text }}
                 </div>
-                
+
                 <div class="max-w-400 mx-auto">
                     <label>
                         Tu respuesta:
@@ -82,32 +89,21 @@
         <!-- Fase de resultados (inicialmente oculta) -->
         <div id="results-phase" class="hidden">
             <div class="vision-layout">
-                <!-- Tablero y resultado -->
-                <div class="board-wrap">
+                <!-- Aqui se reubica el tablero durante esta fase -->
+                <div id="result-board-slot" class="board-wrap">
                     <div class="mb-3 text-center">
                         <h4>Posición original</h4>
-                        <div id="result-turn-indicator" class="mb-5 text-lg">
-                            {% if turn == 'w' %}
-                                <span class="soft">♔ Mueven las blancas</span>
-                            {% else %}
-                                <span class="soft">♚ Mueven las negras</span>
-                            {% endif %}
-                        </div>
                     </div>
-                    <chess-board
-                        id="result-board"
-                        position="{{ exercise.fen }}">
-                    </chess-board>
                 </div>
-                
+
                 <!-- Resumen del ejercicio -->
-                <div>
-                    <div id="exercise-summary" class="panel panel--pad-lg">
-                        <h4 class="mb-3">Resultado del ejercicio</h4>
+                <div class="result-column">
+                    <div id="exercise-summary" class="panel panel--pad-lg result-panel">
+                        <h4 class="result-panel__title text-center">Resultado del ejercicio</h4>
                         <div id="summary-content">
                             <!-- Aquí se mostrará el resultado dinámicamente -->
                         </div>
-                        
+
                         <div id="navigation-buttons" class="text-center mt-6">
                             <button id="next-exercise-btn" class="btn btn--primary hidden">
                                 Siguiente ejercicio
@@ -125,209 +121,200 @@
 
 {{ exercise|json_script:"exercise-data" }}
 
-<script>
+<script type="module">
 document.addEventListener("DOMContentLoaded", () => {
-    const ExerciseApp = (() => {
-        const EXERCISE = JSON.parse(document.getElementById('exercise-data').textContent);
-        const SUBMIT_URL = "{% url 'vision_rush_submit' %}";
-        const CSRF_TOKEN = "{{ csrf_token }}";
-        
-        let submitted = false;
-        let memorizationStartTime = performance.now();
-        let memorizationEndTime = null;
-        let responseStartTime = null;
-        let responseEndTime = null;
-        
-        const answerInput = document.getElementById('answer-input');
-        const submitBtn = document.getElementById('submit-answer');
-        const feedbackEl = document.getElementById('feedback');
-        const nextBtn = document.getElementById('next-exercise-btn');
-        const resultsBtn = document.getElementById('results-btn');
-        const resultBox = document.getElementById('result');
-        const sessionResultBox = document.getElementById('session-result');
-        const failuresDisplay = document.getElementById('failures-display');
-        
-        // Elementos para las tres fases
-        const startExerciseBtn = document.getElementById('start-exercise-btn');
-        const memorizationPhase = document.getElementById('memorization-phase');
-        const questionPhase = document.getElementById('question-phase');
-        const resultsPhase = document.getElementById('results-phase');
-        const summaryContent = document.getElementById('summary-content');
-        
-        // Mapeo de símbolos de pieza a nombres en español
-        function pieceSymbolToSpanish(symbol) {
-            const mapping = {
-                'P': 'peón',
-                'N': 'caballo',
-                'B': 'alfil',
-                'R': 'torre',
-                'Q': 'dama',
-                'K': 'rey'
-            };
-            return mapping[symbol] || symbol;
-        }
-        
-        // Función para obtener artículo correcto
-        function getPieceArticle(symbol) {
-            const femininePieces = new Set(['R', 'Q']); // torre, dama
-            return femininePieces.has(symbol) ? 'la' : 'el';
-        }
-        
-        function showExerciseResults(sessionStatus, solved, userAnswer) {
-            // Ocultar fase de pregunta
-            questionPhase.classList.add("hidden");
-            // Mostrar fase de resultados
-            resultsPhase.classList.remove("hidden");
-            
-            // Actualizar fallos
-            failuresDisplay.textContent = sessionStatus.failures;
-            
-            // Construir resumen del ejercicio
-            let html = '';
-            if (solved) {
-                html += '<div class="text-green text-lg mb-5">✅ Respuesta correcta</div>';
-            } else {
-                html += '<div class="text-red text-lg mb-5">❌ Respuesta incorrecta</div>';
-            }
-            
-            html += '<div class="mb-5">';
-            html += `<p><strong>Pregunta:</strong><br>${EXERCISE.question.text}</p>`;
-            html += `<p><strong>Tu respuesta:</strong><br><span class="badge">${userAnswer}</span></p>`;
-            html += `<p><strong>Respuesta correcta:</strong><br><span class="badge">${EXERCISE.correct_answer}</span></p>`;
-            html += '</div>';
-            
-            // Resumen de sesión
-            html += '<div class="panel">';
-            html += `<p><strong>Progreso de la sesión:</strong></p>`;
-            html += `<p>Ejercicios resueltos: <strong>${sessionStatus.score}</strong> de {{ total_exercises }}</p>`;
-            html += `<p>Fallos: <strong>${sessionStatus.failures}</strong> de 3</p>`;
-            
-            if (!sessionStatus.is_active) {
-                html += '<p class="text-green mt-3"><strong>Sesión terminada</strong></p>';
-                if (sessionStatus.failures >= 3) {
-                    html += '<p>Has alcanzado 3 fallos.</p>';
-                } else if (sessionStatus.current_exercise_index >= {{ total_exercises }}) {
-                    html += '<p>¡Completaste todos los ejercicios!</p>';
-                }
-                resultsBtn.classList.remove("hidden");
-            } else {
-                nextBtn.classList.remove("hidden");
-            }
-            html += '</div>';
-            
-            summaryContent.innerHTML = html;
-            
-            // Configurar botones de navegación
-            if (sessionStatus.is_active) {
-                nextBtn.addEventListener("click", () => {
-                    window.location.reload();
-                });
-            }
-        }
-        
-        function submit(solved) {
-            if (submitted) return;
-            submitted = true;
-            
-            const userAnswer = answerInput.value.trim();
-            
-            // Calcular tiempos en segundos
-            let memorizationTime = null;
-            let responseTime = null;
-            
-            if (memorizationEndTime && memorizationStartTime) {
-                memorizationTime = (memorizationEndTime - memorizationStartTime) / 1000;
-            }
-            
-            // Registrar fin del tiempo de respuesta
-            responseEndTime = performance.now();
-            if (responseStartTime && responseEndTime) {
-                responseTime = (responseEndTime - responseStartTime) / 1000;
-            }
-            
-            fetch(SUBMIT_URL, {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json",
-                    "X-CSRFToken": CSRF_TOKEN
-                },
-                body: JSON.stringify({
-                    user_answer: userAnswer,
-                    solved: solved,
-                    memorization_time: memorizationTime,
-                    response_time: responseTime
-                })
-            })
-            .then(res => res.json())
-            .then(data => {
-                if (data.status !== "ok") {
-                    console.error(data.message);
-                    return;
-                }
-                
-                // Mostrar resultados del ejercicio
-                showExerciseResults(data.session_status, solved, userAnswer);
-            });
-        }
-        
-        function init() {
-            // Evento para el botón "Realizar ejercicio"
-            startExerciseBtn.addEventListener("click", () => {
-                // Registrar fin del tiempo de memorización
-                memorizationEndTime = performance.now();
-                // Ocultar fase de memorización
-                memorizationPhase.classList.add("hidden");
-                // Mostrar fase de pregunta
-                questionPhase.classList.remove("hidden");
-                // Registrar inicio del tiempo de respuesta
-                responseStartTime = performance.now();
-                // Enfocar el campo de respuesta
-                setTimeout(() => {
-                    answerInput.focus();
-                }, 100);
-            });
-            
-            // Evento para el botón "Enviar" respuesta
-            submitBtn.addEventListener("click", () => {
-                const userAnswer = answerInput.value.trim();
-                if (!userAnswer) {
-                    feedbackEl.textContent = "Por favor, ingresa una respuesta.";
-                    feedbackEl.className = "mt-3 text-warning";
-                    return;
-                }
+    const EXERCISE = JSON.parse(
+        document.getElementById("exercise-data").textContent,
+    );
+    const SUBMIT_URL = "{% url 'vision_rush_submit' %}";
+    const CSRF_TOKEN = "{{ csrf_token }}";
 
-                // Comparar con respuesta correcta (insensible a mayúsculas y espacios)
-                const correct = EXERCISE.correct_answer.trim().toLowerCase();
-                const user = userAnswer.toLowerCase();
+    let submitted = false;
+    let memorizationStartTime = performance.now();
+    let memorizationEndTime = null;
+    let responseStartTime = null;
+    let responseEndTime = null;
 
-                if (user === correct) {
-                    feedbackEl.textContent = "✅ Respuesta correcta";
-                    feedbackEl.className = "mt-3 text-green";
-                    submit(true);
-                } else {
-                    feedbackEl.textContent = `❌ Respuesta incorrecta. La respuesta correcta es: ${correct}`;
-                    feedbackEl.className = "mt-3 text-red";
-                    submit(false);
-                }
-            });
-            
-            // Permitir enviar con Enter
-            answerInput.addEventListener("keypress", (e) => {
-                if (e.key === "Enter") {
-                    submitBtn.click();
-                }
-            });
-            
-            // Botón siguiente ejercicio
+    const answerInput = document.getElementById("answer-input");
+    const submitBtn = document.getElementById("submit-answer");
+    const feedbackEl = document.getElementById("feedback");
+    const nextBtn = document.getElementById("next-exercise-btn");
+    const resultsBtn = document.getElementById("results-btn");
+    const failuresDisplay = document.getElementById("failures-display");
+
+    // Elementos para las tres fases
+    const startExerciseBtn = document.getElementById("start-exercise-btn");
+    const memorizationPhase = document.getElementById("memorization-phase");
+    const questionPhase = document.getElementById("question-phase");
+    const resultsPhase = document.getElementById("results-phase");
+    const summaryContent = document.getElementById("summary-content");
+    const boardSlot = document.getElementById("board-slot");
+    const resultBoardSlot = document.getElementById("result-board-slot");
+    const turnIndicator = document.getElementById("turn-indicator");
+
+    /**
+     * Reubica el tablero dentro de la fase indicada.
+     *
+     * El tablero es un unico elemento: la posicion no cambia entre fases,
+     * asi que se mueve en el DOM en lugar de duplicarlo. El contenedor
+     * #board-slot viaja con el, de modo que conserva sus estilos.
+     *
+     * @param {HTMLElement|null} slot - Contenedor destino.
+     */
+    function moveBoardTo(slot) {
+        if (!slot || !boardSlot) return;
+
+        const board = document.getElementById("board");
+        const indicator = turnIndicator;
+
+        slot.appendChild(indicator);
+        slot.appendChild(board);
+    }
+
+    /**
+     * Muestra el resumen del ejercicio y el estado de la sesion.
+     *
+     * El veredicto (correcta o incorrecta) ya se mostro en la fase de
+     * pregunta, asi que aqui no se repite: el resumen solo añade el detalle
+     * de la respuesta y el progreso de la sesion.
+     *
+     * @param {object} sessionStatus
+     * @param {string} userAnswer
+     */
+    function showExerciseResults(sessionStatus, userAnswer) {
+        questionPhase.classList.add("hidden");
+        resultsPhase.classList.remove("hidden");
+
+        // El tablero pasa a acompanar al resumen del ejercicio.
+        moveBoardTo(resultBoardSlot);
+
+        failuresDisplay.textContent = sessionStatus.failures;
+
+        let html = "";
+        html += '<div class="result-panel__elo">';
+        html += `<p><strong>Pregunta:</strong><br>${EXERCISE.question.text}</p>`;
+        html += `<p><strong>Tu respuesta:</strong><br><span class="badge">${userAnswer}</span></p>`;
+        html += `<p><strong>Respuesta correcta:</strong><br><span class="badge">${EXERCISE.correct_answer}</span></p>`;
+        html += '</div>';
+
+        html += '<div class="panel">';
+        html += `<p><strong>Progreso de la sesión:</strong></p>`;
+        html += `<p>Ejercicios resueltos: <strong>${sessionStatus.score}</strong> de {{ total_exercises }}</p>`;
+        html += `<p>Fallos: <strong>${sessionStatus.failures}</strong> de 3</p>`;
+
+        if (!sessionStatus.is_active) {
+            html += '<p class="text-green mt-3"><strong>Sesión terminada</strong></p>';
+            if (sessionStatus.failures >= 3) {
+                html += "<p>Has alcanzado 3 fallos.</p>";
+            } else if (sessionStatus.current_exercise_index >= {{ total_exercises }}) {
+                html += "<p>¡Completaste todos los ejercicios!</p>";
+            }
+            resultsBtn.classList.remove("hidden");
+        } else {
+            nextBtn.classList.remove("hidden");
+        }
+        html += '</div>';
+
+        summaryContent.innerHTML = html;
+
+        if (sessionStatus.is_active) {
             nextBtn.addEventListener("click", () => {
                 window.location.reload();
             });
         }
-        
-        return { init };
-    })();
-    
-    ExerciseApp.init();
+    }
+
+    /**
+     * Envia el resultado del ejercicio al servidor.
+     *
+     * @param {boolean} solved
+     */
+    function submit(solved) {
+        if (submitted) return;
+        submitted = true;
+
+        const userAnswer = answerInput.value.trim();
+
+        // Calcular tiempos en segundos
+        let memorizationTime = null;
+        let responseTime = null;
+
+        if (memorizationEndTime && memorizationStartTime) {
+            memorizationTime = (memorizationEndTime - memorizationStartTime) / 1000;
+        }
+
+        responseEndTime = performance.now();
+        if (responseStartTime && responseEndTime) {
+            responseTime = (responseEndTime - responseStartTime) / 1000;
+        }
+
+        fetch(SUBMIT_URL, {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                "X-CSRFToken": CSRF_TOKEN,
+            },
+            body: JSON.stringify({
+                user_answer: userAnswer,
+                solved: solved,
+                memorization_time: memorizationTime,
+                response_time: responseTime,
+            }),
+        })
+            .then((res) => res.json())
+            .then((data) => {
+                if (data.status !== "ok") {
+                    console.error(data.message);
+                    return;
+                }
+
+                showExerciseResults(data.session_status, userAnswer);
+            });
+    }
+
+    startExerciseBtn.addEventListener("click", () => {
+        memorizationEndTime = performance.now();
+        memorizationPhase.classList.add("hidden");
+        questionPhase.classList.remove("hidden");
+        responseStartTime = performance.now();
+        setTimeout(() => {
+            answerInput.focus();
+        }, 100);
+    });
+
+    submitBtn.addEventListener("click", () => {
+        const userAnswer = answerInput.value.trim();
+        if (!userAnswer) {
+            feedbackEl.textContent = "Por favor, ingresa una respuesta.";
+            feedbackEl.className = "mt-3 text-warning";
+            return;
+        }
+
+        // Comparar con respuesta correcta (insensible a mayúsculas y espacios)
+        const correct = EXERCISE.correct_answer.trim().toLowerCase();
+        const user = userAnswer.toLowerCase();
+
+        if (user === correct) {
+            feedbackEl.textContent = "✅ Respuesta correcta";
+            feedbackEl.className = "mt-3 text-green";
+            submit(true);
+        } else {
+            feedbackEl.textContent = `❌ Respuesta incorrecta. La respuesta correcta es: ${correct}`;
+            feedbackEl.className = "mt-3 text-red";
+            submit(false);
+        }
+    });
+
+    // Permitir enviar con Enter
+    answerInput.addEventListener("keypress", (e) => {
+        if (e.key === "Enter") {
+            submitBtn.click();
+        }
+    });
+
+    nextBtn.addEventListener("click", () => {
+        window.location.reload();
+    });
 });
 </script>
 {% endblock %}

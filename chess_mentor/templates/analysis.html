@@ -2,8 +2,9 @@
 {% block title %}Auto-Análisis{% endblock %}
 
 {% block content %}
+{% load static %}
 
-<script type="module" src="https://unpkg.com/chessboard-element/bundled/chessboard-element.bundled.js"></script>
+{% include "chess/_board_scripts.html" %}
 
 <article>
     <header class="text-center">
@@ -12,7 +13,6 @@
     </header>
 
     <div class="board-wrap">
-
         <chess-board
             id="analysis-board"
             position="8/8/8/8/8/8/8/8"
@@ -31,30 +31,28 @@
     </div>
 </article>
 
-<script>
-document.addEventListener("DOMContentLoaded", () => {
+<script type="module">
+import { Board } from "{% static 'js/chess/index.js' %}";
 
-    const board = document.getElementById("analysis-board");
+document.addEventListener("DOMContentLoaded", () => {
+    const board = new Board("#analysis-board");
     const fenDisplay = document.getElementById("fen-display");
     const resetBtn = document.getElementById("reset-btn");
     const clearBtn = document.getElementById("clear-btn");
 
     function updateFenDisplay() {
-        // board.position es un objeto {casilla: pieza}; fen() devuelve el FEN.
         fenDisplay.textContent = board.fen();
     }
 
-    board.addEventListener("change", () => {
-        updateFenDisplay();
-    });
+    board.on("change", updateFenDisplay);
 
     resetBtn.addEventListener("click", () => {
-        board.start();
+        board.element.start();
         updateFenDisplay();
     });
 
     clearBtn.addEventListener("click", () => {
-        board.clear();
+        board.element.clear();
         updateFenDisplay();
     });
 

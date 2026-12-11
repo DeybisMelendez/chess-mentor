@@ -1559,46 +1559,101 @@ chess-board::part(board) {
 .puzzle-layout {
   display: grid;
 
-  /* Por defecto una sola columna: en movil el resultado va debajo del
-     tablero. */
+  /* Por defecto una sola columna: mientras se resuelve el puzzle solo
+     aparece el tablero, centrado en el espacio disponible. */
   grid-template-columns: minmax(0, 1fr);
   gap: var(--cm-space-5);
-  align-items: start;
+
+  /* "stretch" para que la columna del resultado alcance la altura de la
+     fila (la del tablero). Asi el panel puede centrarse verticalmente
+     respecto al tablero en lugar de quedar pegado arriba. */
+  align-items: stretch;
 }
 
-/* Cuando hay sitio, el resultado se coloca a la derecha del tablero.
-   La columna del resultado usa "auto" para que colapse a 0 cuando el panel
-   esta oculto (display:none); con una columna fija el espacio se reservaba
-   siempre y el tablero quedaba descentrado y aplastado.
-
-   La consulta se hace contra .page (el contenedor), porque un elemento no
-   puede consultarse a si mismo. Se usa el ancho del contenedor y no el del
-   viewport porque el drawer lateral se lleva 260px en escritorio. */
+/* Cuando el puzzle termina, el layout pasa a dos columnas: tablero a la
+   izquierda y resultado a la derecha. La columna del resultado se define
+   con "auto" para que colapse a 0 si el panel esta oculto; con una
+   columna fija el espacio se reservaba siempre y el tablero quedaba
+   descentrado y aplastado. */
 @container page (min-width: 700px) {
-  .puzzle-layout {
+  .puzzle-layout.has-result {
     grid-template-columns: minmax(0, 1fr) auto;
   }
 }
 
 /* El panel de resultado necesita ancho para ser legible. */
 @container page (min-width: 780px) {
-  .puzzle-layout > #result {
+  .puzzle-layout.has-result > #result {
     min-width: 300px;
   }
 }
 
-/* Vision Rush: tablero e instrucciones / resumen en dos columnas */
+/* --------------------------------------------------------------------------
+   18c. Panel de resultado de los puzzles
+   -------------------------------------------------------------------------- */
+/* La columna del resultado (#result) es un contenedor flex que centra su
+   contenido verticalmente: la solucion queda a la altura de los ojos,
+   centrada respecto al tablero, y no pegada al borde superior. */
+.puzzle-layout > #result {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--cm-space-4);
+}
+
+/* Contenido del resultado: layout interno en columna y con un cuerpo de
+   texto mas grande que el base, para que la solucion se lea sin esfuerzo. */
+.result-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cm-space-4);
+  font-size: 1.0625rem;
+  line-height: 1.6;
+}
+
+/* Titulo del veredicto ("Puzzle resuelto", "Respuesta incorrecta", ...). */
+.result-panel__title {
+  margin-bottom: 0;
+  font-size: 1.375rem;
+  line-height: 1.25;
+}
+
+/* Lista de cambios de Elo: cada tema en su propia linea. */
+.result-panel__elo {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--cm-space-2);
+}
+
+/* Columna que envuelve al panel de resultado en Vision Rush: centra el
+   resumen verticalmente dentro de la fila (que se estira a la altura del
+   tablero). */
+.result-column {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+/* Vision Rush: tablero e instrucciones / resumen en dos columnas.
+   Igual que .puzzle-layout, se consulta el contenedor .page y no el
+   viewport: el drawer lateral se lleva 260px en escritorio, asi que el
+   espacio real disponible es menor que el del viewport. */
 .vision-layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--cm-space-5);
-  align-items: center;
+
+  /* "stretch" para que el resumen alcance la altura de la fila y su
+     contenido pueda centrarse verticalmente. */
+  align-items: stretch;
 }
 
-@media (min-width: 1000px) {
+/* La segunda columna (instrucciones o resumen) toma solo el ancho que
+   necesita; el tablero se queda con el espacio restante. */
+@container page (min-width: 760px) {
   .vision-layout {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    align-items: start;
+    grid-template-columns: minmax(0, 1fr) minmax(280px, 380px);
   }
 }
 

@@ -1,0 +1,11 @@
+{% comment %}
+Carga centralizada de las dependencias del tablero.
+
+Se mantiene en CDN, pero se referencia desde un unico include para que
+todos los modos de entrenamiento carguen exactamente las mismas versiones.
+
+chess.js no se incluye aqui: la libreria de la plataforma lo importa
+directamente como modulo ES desde el CDN (ver static/js/chess/engine.js).
+{% endcomment %}
+
+<script type="module" src="https://unpkg.com/chessboard-element/bundled/chessboard-element.bundled.js"></script>
