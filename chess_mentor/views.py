@@ -21,7 +21,8 @@ from .models import (ActiveExercise, BlitzTacticsAttempt, BlitzTacticsSession,
                      VisionRushSession, VisionRushAttempt)
 from .forms import TrainingPlanConfigForm
 from .repository import LichessDB
-from .utils import (get_week_cycle_dates, get_weakest_themes,
+from .utils import (adaptive_rating_window, get_week_cycle_dates,
+                    get_weakest_themes, pick_cycle_theme,
                     select_blitz_puzzles, select_vision_rush_exercises)
 
 
@@ -152,20 +153,45 @@ def get_puzzle(request):
     # 3. Puzzle aleatorio de los temas del ciclo
     # --------------------------------------------------
     if not puzzle and cycle_themes.exists():
-        # Elegir un tema del ciclo con probabilidad uniforme
         cycle_themes_list = list(cycle_themes)
-        chosen = random.choice(cycle_themes_list)
+        theme_ids = [ct.theme_id for ct in cycle_themes_list]
 
-        # Elo especifico de ese tema
-        theme_elo = ThemeElo.objects.filter(
-            user=user, theme=chosen.theme
-        ).first()
-        base_elo = theme_elo.elo if theme_elo else 1200
+        # Elo de todos los temas del ciclo en una sola query
+        elo_by_theme = {
+            te.theme_id: te.elo
+            for te in ThemeElo.objects.filter(
+                user=user, theme_id__in=theme_ids
+            )
+        }
 
-        # Ventana de +-100 puntos para ese tema
+        # Rotar: evitar repetir el tema del último puzzle realizado
+        candidates = cycle_themes_list
+        last_attempt = (
+            PuzzleAttempt.objects
+            .filter(user=user, mode="cycle")
+            .order_by("-created_at")
+            .first()
+        )
+        if last_attempt and last_attempt.theme_id and len(candidates) > 1:
+            rotated = [
+                ct for ct in candidates
+                if ct.theme_id != last_attempt.theme_id
+            ]
+            if rotated:
+                candidates = rotated
+
+        # Elegir tema ponderado por debilidad (menor Elo → más peso)
+        chosen = pick_cycle_theme(candidates, elo_by_theme)
+        base_elo = elo_by_theme.get(chosen.theme_id, 1200)
+
+        # Ventana de rating adaptativa según desempeño reciente del tema
+        rating_min, rating_max = adaptive_rating_window(
+            user, chosen.theme, base_elo
+        )
+
         puzzle = db.get_random_puzzle(
-            rating_min=max(0, int(base_elo - 100)),
-            rating_max=int(base_elo + 100),
+            rating_min=rating_min,
+            rating_max=rating_max,
             themes=[chosen.theme.lichess_name],
         )
 

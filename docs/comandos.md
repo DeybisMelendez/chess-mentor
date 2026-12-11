@@ -1,0 +1,86 @@
+# Comandos de gestión y scripts
+
+## Comandos de Django
+
+### `python manage.py sync_themes`
+
+Sincroniza los temas de Django con la tabla `themes` de
+`lichess_puzzles.sqlite3`.
+
+Qué hace:
+
+- Lee los temas de la base de puzzles y los filtra contra la lista interna
+  `CHESS_THEMES` (táctica, mates, finales y apertura).
+- Crea las categorías `opening`, `middlegame`, `endgame` y `mate` si faltan.
+- Crea `Theme` que no existan y corrige la categoría de los existentes.
+- Elimina los temas entrenables que ya no están en la base de puzzles, con
+  cuidado de no romper dependencias.
+
+Opciones:
+
+```bash
+python manage.py sync_themes --dry-run   # muestra los cambios sin aplicarlos
+python manage.py sync_themes --force     # elimina temas aun con dependencias
+```
+
+### `python manage.py ensure_theme_elos`
+
+Garantiza que **todos los usuarios** tengan un `ThemeElo` por cada tema
+existente. Es útil después de crear temas nuevos.
+
+```bash
+python manage.py ensure_theme_elos
+```
+
+Imprime cuántos `ThemeElo` se crearon.
+
+## Scripts de la raíz
+
+### `import_lichess_puzzles.py`
+
+Convierte `lichess_db_puzzle.csv` en `lichess_puzzles.sqlite3`.
+
+Qué hace:
+
+- Filtra por estabilidad: descarta puzzles con `RatingDeviation >= 120`.
+- Recorta el rango de rating a `399–3100`.
+- Filtra los temas a `CHESS_THEMES` y limita a `14000` puzzles por tema.
+- Limita el total a `510000` puzzles.
+- Comprime `fen` y `moves` con `zlib` (`Z_BEST_COMPRESSION`) para ahorrar
+  espacio.
+- Crea las tablas `puzzles`, `themes` y `puzzle_themes` con índices
+  (incluida la columna `rnd` para selección aleatoria).
+- Ajusta `PRAGMA`s para lectura rápida y compacta con `VACUUM`.
+
+```bash
+python import_lichess_puzzles.py
+```
+
+Al terminar imprime un resumen con puzzles insertados, descartados y el conteo
+por tema.
+
+### `check_spanish.py`
+
+Script de diagnóstico que genera ejercicios de Vision Rush y verifica que las
+preguntas usen nombres de piezas en español (peón, caballo, alfil, torre, dama,
+rey) y no símbolos (`P`, `N`, `B`, `R`, `Q`, `K`).
+
+```bash
+python check_spanish.py
+```
+
+Es una herramienta de desarrollo, no parte del flujo de la aplicación.
+
+## Flujo recomendado tras clonar
+
+```bash
+python manage.py migrate
+python manage.py createsuperuser
+python import_lichess_puzzles.py
+python manage.py sync_themes
+python manage.py ensure_theme_elos
+python manage.py runserver
+```
+
+Ver [instalacion.md](./instalacion.md) para el detalle del entorno y las
+variables de `.secret`.

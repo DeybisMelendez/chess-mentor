@@ -186,7 +186,7 @@ class LichessDB:
         if not row:
             where_wrap = []
             params_wrap = []
-            
+
             # Aplicar mismo criterio para rating en el fallback
             if rating_max - rating_min < self.RATING_RANGE_THRESHOLD:
                 where_wrap.append("p.rating BETWEEN ? AND ?")
@@ -202,10 +202,11 @@ class LichessDB:
                     )
                 """.format(",".join("?" * len(themes))))
                 params_wrap.extend(themes)
-            
-            # Si no hay condiciones, agregar una condición siempre verdadera
-            if not where_wrap:
-                where_wrap.append("1=1")
+
+            # Wrap circular: si no hubo puzzles con rnd >= X, tomar el de
+            # mayor rnd por debajo de X en lugar de repetir siempre el menor.
+            where_wrap.append("p.rnd < ?")
+            params_wrap.append(rnd)
 
             where_wrap_sql = " AND ".join(where_wrap)
 
@@ -213,7 +214,7 @@ class LichessDB:
                 SELECT p.puzzle_id, p.fen, p.moves, p.rating
                 FROM puzzles p
                 WHERE {where_wrap_sql}
-                ORDER BY p.rnd
+                ORDER BY p.rnd DESC
                 LIMIT 1
             """, params_wrap)
 

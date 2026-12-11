@@ -65,20 +65,50 @@ def get_week_cycle_dates(today):
     return start, end
 
 
-def pick_cycle_theme(cycle_themes):
+def pick_cycle_theme(cycle_themes, elo_by_theme_id):
     """
-    Ponderación proporcional inversa a la prioridad:
-    Prioridad 1 (más débil) recibe mayor peso.
-    Ej: con 10 temas → P1=10/55 (18%), P10=1/55 (2%)
+    Elige un tema del ciclo ponderado por debilidad.
+
+    El tema con menor Elo (más débil) recibe mayor peso y, por tanto, más
+    repeticiones; el más fuerte recibe el peso mínimo. ``elo_by_theme_id``
+    es un diccionario ``{theme_id: elo}``.
     """
-    count = len(cycle_themes)
-    weighted = []
+    elos = [elo_by_theme_id.get(ct.theme_id, 1200) for ct in cycle_themes]
+    max_elo = max(elos)
+    # Más débil (menor Elo) → mayor peso.
+    weights = [max_elo - elo + 1 for elo in elos]
+    return random.choices(cycle_themes, weights=weights, k=1)[0]
 
-    for ct in cycle_themes:
-        weight = count - ct.priority + 1
-        weighted.extend([ct] * weight)
 
-    return random.choice(weighted)
+def adaptive_rating_window(user, theme, base_elo, half_width=100):
+    """
+    Calcula la ventana de rating para un tema según el desempeño reciente.
+
+    Centra la ventana en el Elo del tema y la desplaza:
+    - Hacia arriba si el usuario acierta mucho (sube la dificultad).
+    - Hacia abajo si el usuario falla mucho (baja la dificultad).
+    """
+    from .models import PuzzleAttempt
+
+    recent = list(
+        PuzzleAttempt.objects
+        .filter(user=user, theme=theme)
+        .order_by("-created_at")[:20]
+    )
+
+    if recent:
+        success_rate = sum(1 for attempt in recent if attempt.solved) / len(recent)
+    else:
+        success_rate = 0.5
+
+    offset = 0
+    if success_rate > 0.65:
+        offset = 50   # acertando mucho → subir dificultad
+    elif success_rate < 0.35:
+        offset = -50  # fallando mucho → bajar dificultad
+
+    center = base_elo + offset
+    return max(0, int(center - half_width)), int(center + half_width)
 
 
 def get_weakest_themes(user, limit=10):

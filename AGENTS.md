@@ -58,6 +58,12 @@ Los puzzles se eligen de una base de datos de puzzles de lichess.
 - En móvil el botón del drawer está fijo arriba a la izquierda, así que `.page` reserva su altura con `padding-top` en el breakpoint de 768px.
 - En desarrollo Django no envía `Cache-Control` ni `ETag` para los archivos estáticos, por lo que el navegador puede servir versiones antiguas del CSS/JS. Por eso los archivos se referencian con `{% static_versioned 'archivo.css' %}`, que añade el mtime como parámetro de versión y fuerza la descarga al cambiar el archivo.
 
+# Documentación
+
+- Después de cada cambio en la plataforma (modelos, vistas, rutas, comandos, frontend o configuración) hay que actualizar la documentación en "docs/".
+- Los archivos "docs/*.md" están declarados en "opencode.json" como instrucciones del proyecto, así que una documentación desactualizada también afecta al contexto de trabajo.
+- Cada documento de "docs/" cubre un tema; al añadir una funcionalidad nueva, actualiza el documento correspondiente y, si aplica, el índice "docs/README.md".
+
 # Instrucciones de pruebas (testing)
 
 - No agregar tests.py, las pruebas debe realizarla el usuario que te de las instrucciones.
