@@ -591,6 +591,8 @@ class SolitaireViewTests(TestCase):
         payload = submit.json()
         self.assertEqual(payload["status"], "ok")
         self.assertEqual(payload["result"]["classification"], "excellent")
+        self.assertEqual(payload["result"]["historical_move_uci"], "h2h3")
+        self.assertEqual(payload["result"]["best_move_uci"], "h2h3")
         self.assertTrue(payload["result"]["next_position_id"])
 
     def test_results_page_renders(self):

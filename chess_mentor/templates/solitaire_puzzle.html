@@ -3,6 +3,7 @@
 
 {% block content %}
 {% load static %}
+{% load static_version %}
 
 {% include "chess/_board_scripts.html" %}
 
@@ -14,7 +15,7 @@
             {% if game.year %} · {{ game.year }}{% endif %}
             · Juegas con <strong>{{ user_color_label }}</strong>
         </p>
-        <p>Jugada {{ move_number }} · Ply {{ ply }}</p>
+        <p id="move-info">Jugada {{ move_number }} · Ply {{ ply }}</p>
     </header>
 
     <div class="text-center mb-3">
@@ -33,6 +34,13 @@
             <div id="result-panel" class="result-panel"></div>
 
             <div class="text-center mt-3">
+                <button
+                    id="continue-btn"
+                    type="button"
+                    class="btn btn--primary hidden"
+                >
+                    Continuar
+                </button>
                 <a
                     id="finish-btn"
                     href="{% url 'solitaire_results' session.id %}"
@@ -85,11 +93,11 @@
 </article>
 
 <script type="module">
+import { SolitaireSession } from "{% static_versioned 'js/chess/solitaire-session.js' %}";
 import {
-    SolitaireSession,
     configureSounds,
     registerAudioUnlock,
-} from "{% static 'js/chess/index.js' %}";
+} from "{% static 'js/chess/sound.js' %}";
 
 document.addEventListener("DOMContentLoaded", () => {
     const SUBMIT_URL = "{% url 'solitaire_submit' %}";
@@ -100,6 +108,7 @@ document.addEventListener("DOMContentLoaded", () => {
         USER_COLOR === "w" ? "Negras" : "Blancas";
 
     let currentPositionId = {{ position.id }};
+    let pending = null;
 
     configureSounds({
         move: "{% static 'sounds/Move.mp3' %}",
@@ -115,6 +124,8 @@ document.addEventListener("DOMContentLoaded", () => {
     const resultPanel = document.getElementById("result-panel");
     const layout = document.getElementById("puzzle-layout");
     const finishBtn = document.getElementById("finish-btn");
+    const continueBtn = document.getElementById("continue-btn");
+    const moveInfo = document.getElementById("move-info");
     const historyBody = document.getElementById("history-body");
 
     const session = new SolitaireSession({
@@ -174,7 +185,59 @@ document.addEventListener("DOMContentLoaded", () => {
                 <div>Mejor de Stockfish: <strong>${result.best_move_san || "—"}</strong></div>
                 <div>${badge}</div>
             </div>
+            <div class="marker-legend">
+                <span class="marker-legend__item">
+                    <span class="marker-legend__dot marker-legend__dot--player"></span>
+                    Tu jugada
+                </span>
+                <span class="marker-legend__item">
+                    <span class="marker-legend__dot marker-legend__dot--historical"></span>
+                    Histórica
+                </span>
+                <span class="marker-legend__item">
+                    <span class="marker-legend__dot marker-legend__dot--best"></span>
+                    Mejor del motor
+                </span>
+            </div>
         `;
+    }
+
+    /**
+     * Convierte una jugada UCI en sus casillas de origen y destino.
+     *
+     * @param {string} uci
+     * @returns {{from: string, to: string}|null}
+     */
+    function uciToSquares(uci) {
+        if (!uci || uci.length < 4) return null;
+        return { from: uci.slice(0, 2), to: uci.slice(2, 4) };
+    }
+
+    /**
+     * Marca en el tablero tu jugada, la histórica y la mejor del motor.
+     *
+     * @param {object} result
+     * @param {string} userFrom
+     * @param {string} userTo
+     */
+    function drawComparison(result, userFrom, userTo) {
+        const markers = [];
+
+        if (userFrom && userTo) {
+            markers.push({ from: userFrom, to: userTo, kind: "player" });
+        }
+
+        const historical = uciToSquares(result.historical_move_uci);
+        if (historical) {
+            markers.push({ ...historical, kind: "historical" });
+        }
+
+        const best = uciToSquares(result.best_move_uci);
+        if (best) {
+            markers.push({ ...best, kind: "best" });
+        }
+
+        session.showMarkers(markers);
     }
 
     /**
@@ -239,11 +302,15 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     /**
-     * Envía la jugada propuesta al servidor.
+     * Envía la jugada propuesta al servidor y muestra la evaluación.
+     *
+     * No avanza: deja la posición marcada hasta que se pulse "Continuar".
      *
      * @param {string} uci
      */
     function submitGuess(uci) {
+        const userFrom = uci.slice(0, 2);
+        const userTo = uci.slice(2, 4);
         statusEl.textContent = "Evaluando…";
 
         fetch(SUBMIT_URL, {
@@ -268,25 +335,58 @@ document.addEventListener("DOMContentLoaded", () => {
 
                 const result = data.result;
                 showResult(result);
-                appendHistory(result);
-                session.applyReveal(
-                    result.reveal,
-                    result.next_fen,
-                    result.finished,
-                );
+                drawComparison(result, userFrom, userTo);
 
-                if (result.finished) {
-                    finishBtn.href = data.results_url;
-                    finishBtn.classList.remove("hidden");
-                } else {
-                    currentPositionId = result.next_position_id;
-                }
+                pending = {
+                    reveal: result.reveal,
+                    next_fen: result.next_fen,
+                    next_ply: result.next_ply,
+                    finished: result.finished,
+                    next_position_id: result.next_position_id,
+                    results_url: data.results_url,
+                    result: result,
+                };
+
+                continueBtn.textContent =
+                    `Continuar (jugada histórica: ${result.historical_move_san})`;
+                continueBtn.classList.remove("hidden");
             })
             .catch(() => {
                 statusEl.textContent = "Error de red";
                 session.unlock();
             });
     }
+
+    continueBtn.addEventListener("click", async () => {
+        if (!pending) return;
+
+        const data = pending;
+        pending = null;
+        continueBtn.classList.add("hidden");
+
+        appendHistory(data.result);
+        session.clearMarkers();
+        await session.applyReveal(
+            data.reveal,
+            data.next_fen,
+            data.finished,
+        );
+
+        if (data.finished) {
+            finishBtn.href = data.results_url;
+            finishBtn.classList.remove("hidden");
+            if (moveInfo) {
+                moveInfo.textContent = "Partida terminada";
+            }
+        } else {
+            currentPositionId = data.next_position_id;
+            if (moveInfo) {
+                const moveNumber = Math.floor(data.next_ply / 2) + 1;
+                moveInfo.textContent =
+                    `Jugada ${moveNumber} · Ply ${data.next_ply}`;
+            }
+        }
+    });
 
     session.on("guess", ({ uci }) => submitGuess(uci));
 

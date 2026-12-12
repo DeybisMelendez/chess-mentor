@@ -203,7 +203,9 @@ Respuesta:
     "is_acceptable": true,
     "user_move_san": "d4",
     "historical_move_san": "h3",
+    "historical_move_uci": "h2h3",
     "best_move_san": "h3",
+    "best_move_uci": "h2h3",
     "reveal": [
       { "ply": 16, "uci": "h2h3", "san": "h3", "kind": "player" },
       { "ply": 17, "uci": "c6b8", "san": "Nb8", "kind": "opponent" }

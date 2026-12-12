@@ -226,8 +226,12 @@ los índices únicos de `(game_id, ply)` y `(position_id, move_uci)`.
 | no registrada | No recomendada por el motor |
 
 5. Se muestra la comparación (jugada del usuario / histórica / mejor del
-   motor) y se revela la jugada histórica, seguida de la respuesta del rival.
-6. Se avanza hasta el siguiente turno del usuario o el final de la partida.
+   motor) y se marcan las tres jugadas en el tablero con colores (leyenda
+   incluida).
+6. El tablero **no avanza solo**: el usuario revisa la posición y pulsa
+   "Continuar (jugada histórica: …)" para revelar la línea y pasar al
+   siguiente turno.
+7. Se avanza hasta el siguiente turno del usuario o el final de la partida.
 
 La página nunca revela jugadas futuras: solo expone los movimientos ya
 jugados y, tras cada envío, la jugada histórica inmediata y la respuesta del

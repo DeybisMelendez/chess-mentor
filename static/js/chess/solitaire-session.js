@@ -18,6 +18,30 @@ import { playSound, soundKindForMove, unlockAudio } from "./sound.js";
 /** Retraso entre movimientos del revelado, en milisegundos. */
 const REVEAL_DELAY = 650;
 
+/**
+ * Convierte un color hex (#rrggbb o #rgb) a rgba con el alfa indicado.
+ *
+ * @param {string} hex
+ * @param {number} alpha
+ * @returns {string}
+ */
+function hexToRgba(hex, alpha) {
+  let value = String(hex || "").replace("#", "").trim();
+  if (value.length === 3) {
+    value = value
+      .split("")
+      .map((char) => char + char)
+      .join("");
+  }
+  if (value.length !== 6) {
+    return `rgba(255, 255, 255, ${alpha})`;
+  }
+  const r = parseInt(value.slice(0, 2), 16);
+  const g = parseInt(value.slice(2, 4), 16);
+  const b = parseInt(value.slice(4, 6), 16);
+  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+}
+
 export class SolitaireSession {
   /**
    * @param {object} options
@@ -96,6 +120,62 @@ export class SolitaireSession {
     this.updateTurn();
   }
 
+  /**
+   * Marca varias jugadas sobre el tablero.
+   *
+   * El bloque de estilos se escribe directamente (sin depender de otros
+   * modulos) para que el marcado funcione aunque el navegador conserve en
+   * cache versiones antiguas de `board.js` o `highlight.js`.
+   *
+   * @param {Array<{from: string, to: string, kind: string}>} markers
+   */
+  showMarkers(markers) {
+    const styles = getComputedStyle(this.board.element);
+    const colors = {
+      player:
+        styles.getPropertyValue("--cm-move-player").trim() || "#ffc107",
+      opponent:
+        styles.getPropertyValue("--cm-move-opponent").trim() || "#2196f3",
+      historical:
+        styles.getPropertyValue("--cm-move-historical").trim() || "#3fb950",
+      best:
+        styles.getPropertyValue("--cm-move-best").trim() || "#a855f7",
+    };
+
+    const rules = [];
+    for (const marker of markers || []) {
+      if (!marker || !marker.from || !marker.to) continue;
+      const color = colors[marker.kind];
+      if (!color) continue;
+      const fill = hexToRgba(color, 0.35);
+      rules.push(`
+        chess-board::part(${marker.from}),
+        chess-board::part(${marker.to}) {
+          box-shadow: inset 0 0 0 4px ${color}, inset 0 0 0 999px ${fill};
+        }
+      `);
+    }
+
+    this._styleElement().textContent = rules.join("\n");
+  }
+
+  /** Limpia las marcas del tablero. */
+  clearMarkers() {
+    this._styleElement().textContent = "";
+  }
+
+  /** Devuelve (creando si hace falta) la etiqueta `<style>` de resaltado. */
+  _styleElement() {
+    const STYLE_ID = "cm-board-highlight-style";
+    let styleEl = document.getElementById(STYLE_ID);
+    if (!styleEl) {
+      styleEl = document.createElement("style");
+      styleEl.id = STYLE_ID;
+      document.head.appendChild(styleEl);
+    }
+    return styleEl;
+  }
+
   /* ------------------------------------------------------------------
    * Ciclo de vida
    * ------------------------------------------------------------------ */
@@ -160,13 +240,17 @@ export class SolitaireSession {
 
     const uci = guess.from + guess.to + (guess.promotion || "");
     const san = guess.san;
+    const from = guess.from;
+    const to = guess.to;
 
     this.engine.undo();
     setAction("snapback");
 
     this.locked = true;
-    this.updateTurn();
-    this._emit("guess", { uci, san });
+    if (this.turnEl) {
+      this.turnEl.textContent = "Revisa tu jugada y pulsa Continuar";
+    }
+    this._emit("guess", { uci, san, from, to });
   }
 
   /* ------------------------------------------------------------------

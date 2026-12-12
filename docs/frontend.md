@@ -55,17 +55,22 @@ de Chessboard.js con etiqueta HTML personalizada) y **ChessJS** para la lógica.
   corrige con `chess-board::part(board)`.
 - El tamaño interno lo calcula la librería a partir del `offsetWidth` del host,
   así que el `aspect-ratio` del host no manda.
-- El resaltado de jugadas usa `--cm-move-player` (jugada del usuario) y
-  `--cm-move-opponent` (jugada del rival). El JS lee esos valores con
+- El resaltado de jugadas usa `--cm-move-player` (jugada del usuario),
+  `--cm-move-opponent` (jugada del rival), `--cm-move-historical` (jugada del
+  GM) y `--cm-move-best` (mejor de Stockfish). El JS lee esos valores con
   `getComputedStyle` en lugar de escribir el hex a mano.
+- En Chess Solitaire, tras proponer una jugada se marcan simultáneamente en el
+  tablero la jugada del usuario, la histórica y la mejor del motor, con la
+  leyenda `.marker-legend` debajo del panel.
 - El marcado estándar del tablero vive en `chess_mentor/templates/chess/_board.html`
   y la carga de dependencias en `_board_scripts.html`.
 - Los scripts de integración están en `static/js/chess/`: `board.js`,
   `engine.js`, `highlight.js`, `index.js`, `promotion.js`,
   `puzzle-session.js`, `solitaire-session.js`, `sound.js`.
 - `solitaire-session.js` implementa el flujo "propón y revela" de Chess
-  Solitaire: el usuario propone una jugada, el servidor la clasifica y luego
-  se animan la jugada histórica y la respuesta del rival.
+  Solitaire: el usuario propone una jugada, el servidor la clasifica, se
+  marcan las tres jugadas y el avance se hace con el botón **Continuar**
+  (que revela la histórica y la respuesta del rival).
 
 ## Layouts de los modos de puzzle
 

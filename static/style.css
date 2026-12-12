@@ -72,6 +72,8 @@
   /* Resaltado de jugadas sobre el tablero */
   --cm-move-player: #ffc107;
   --cm-move-opponent: #2196f3;
+  --cm-move-historical: #3fb950;
+  --cm-move-best: #a855f7;
 
   /* Formas */
   --cm-radius-sm: 6px;
@@ -1624,6 +1626,39 @@ chess-board::part(board) {
   flex-direction: column;
   align-items: flex-start;
   gap: var(--cm-space-2);
+}
+
+/* Leyenda de colores de las jugadas marcadas sobre el tablero. */
+.marker-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--cm-space-3);
+}
+
+.marker-legend__item {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--cm-space-1);
+  font-size: 0.875rem;
+}
+
+.marker-legend__dot {
+  display: inline-block;
+  width: 0.75rem;
+  height: 0.75rem;
+  border-radius: 50%;
+}
+
+.marker-legend__dot--player {
+  background: var(--cm-move-player);
+}
+
+.marker-legend__dot--historical {
+  background: var(--cm-move-historical);
+}
+
+.marker-legend__dot--best {
+  background: var(--cm-move-best);
 }
 
 /* Columna que envuelve al panel de resultado en Vision Rush: centra el
