@@ -18,6 +18,7 @@ from .solitaire_evaluation import (
     UNREGISTERED_CODE,
     classification_label,
     classify,
+    format_evaluation,
 )
 from .solitaire_repository import SolitaireDB
 
@@ -123,6 +124,57 @@ def _safe_san(fen, uci):
         return uci
 
 
+def _eval_text(cp, sign=1):
+    """Formatea una evaluación aplicando un signo de perspectiva."""
+    if cp is None:
+        return "—"
+    return format_evaluation(cp * sign)
+
+
+def build_history(session, positions, attempts_by_ply):
+    """
+    Construye las filas del historial con las tres jugadas y sus
+    evaluaciones (desde la perspectiva del usuario).
+
+    Para el turno del usuario se muestran su jugada, la histórica y la mejor
+    del motor con sus evaluaciones. Para el turno del rival, su jugada
+    histórica (y su evaluación si la partida se analizó completa).
+    """
+    user_color = session.user_color
+    history = []
+
+    for row in positions:
+        side = row["side_to_move"]
+        sign = 1 if side == user_color else -1
+
+        item = {
+            "ply": row["ply"],
+            "side_to_move": side,
+            "by_user": side == user_color,
+            "historical_san": row["historical_move_san"],
+            "historical_eval": _eval_text(
+                row["historical_evaluation"], sign
+            ),
+            "best_san": _safe_san(row["fen"], row["best_move_uci"]),
+            "best_eval": _eval_text(row["evaluation_before"], sign),
+        }
+
+        attempt = attempts_by_ply.get(row["ply"])
+        if attempt is not None:
+            item["user_san"] = attempt.move_san
+            item["user_eval"] = _eval_text(attempt.user_evaluation, 1)
+            item["classification_label"] = classification_label(
+                attempt.classification
+            )
+            item["cpl"] = attempt.cpl
+            item["is_historical"] = attempt.is_historical
+            item["is_acceptable"] = attempt.is_acceptable
+
+        history.append(item)
+
+    return history
+
+
 def build_page_context(session, db=None):
     """
     Contexto para la página del tablero.
@@ -144,22 +196,7 @@ def build_page_context(session, db=None):
         attempt.ply: attempt for attempt in session.attempts.all()
     }
 
-    history = []
-    for row in played:
-        item = {
-            "ply": row["ply"],
-            "san": row["historical_move_san"],
-            "side_to_move": row["side_to_move"],
-            "by_user": row["side_to_move"] == session.user_color,
-        }
-        attempt = attempts_by_ply.get(row["ply"])
-        if attempt is not None:
-            item["user_san"] = attempt.move_san
-            item["classification_label"] = classification_label(
-                attempt.classification
-            )
-            item["cpl"] = attempt.cpl
-        history.append(item)
+    history = build_history(session, played, attempts_by_ply)
 
     return {
         "session": session,
@@ -231,10 +268,13 @@ def process_guess(session, position_id, move_uci):
 
     if is_acceptable:
         cpl = acceptable[move_uci]["cpl"]
+        user_evaluation = acceptable[move_uci]["evaluation"]
     elif is_historical:
         cpl = position["historical_cpl"]
+        user_evaluation = position["historical_evaluation"]
     else:
         cpl = None
+        user_evaluation = None
 
     code, label = classify(cpl)
 
@@ -245,6 +285,7 @@ def process_guess(session, position_id, move_uci):
         move_uci=move_uci,
         move_san=move_san,
         cpl=cpl,
+        user_evaluation=user_evaluation,
         classification=code,
         is_historical=is_historical,
         is_acceptable=is_acceptable,
@@ -305,6 +346,16 @@ def process_guess(session, position_id, move_uci):
         "historical_move_uci": historical_uci,
         "best_move_san": _safe_san(position["fen"], position["best_move_uci"]),
         "best_move_uci": position["best_move_uci"],
+        "user_evaluation": user_evaluation,
+        "historical_evaluation": position["historical_evaluation"],
+        "best_evaluation": position["evaluation_before"],
+        "user_evaluation_text": format_evaluation(user_evaluation),
+        "historical_evaluation_text": format_evaluation(
+            position["historical_evaluation"]
+        ),
+        "best_evaluation_text": format_evaluation(
+            position["evaluation_before"]
+        ),
         "reveal": reveal,
         "finished": finished,
         "next_fen": next_position["fen"] if next_position else None,

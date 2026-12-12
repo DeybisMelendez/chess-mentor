@@ -66,32 +66,54 @@
 
     <section class="mt-6">
         <h4>Jugadas</h4>
+        <p class="muted text-sm">
+            Evaluaciones desde tu perspectiva (positivo = mejor para ti).
+            Las jugadas del rival solo se evalúan cuando la partida se analizó
+            completa (tablas).
+        </p>
         <div class="table-wrap">
             <table class="table">
                 <thead>
                     <tr>
                         <th>Ply</th>
+                        <th>Color</th>
                         <th>Tu jugada</th>
-                        <th>Jugada histórica</th>
-                        <th>CPL</th>
+                        <th>Histórica</th>
+                        <th>Mejor del motor</th>
                         <th>Clasificación</th>
                     </tr>
                 </thead>
                 <tbody>
                     {% for row in rows %}
-                    <tr class="{% if row.is_acceptable %}bg-solved{% else %}bg-failed{% endif %}">
+                    <tr class="{% if row.by_user %}{% if row.is_acceptable %}bg-solved{% else %}bg-failed{% endif %}{% endif %}">
                         <td>{{ row.ply }}</td>
-                        <td>{{ row.user_san }}</td>
+                        <td>{% if row.side_to_move == 'w' %}Blancas{% else %}Negras{% endif %}</td>
                         <td>
-                            {{ row.historical_san }}
+                            {% if row.user_san %}
+                            <strong>{{ row.user_san }}</strong>
+                            <span class="muted text-sm">{{ row.user_eval }}</span>
+                            {% else %}—{% endif %}
+                        </td>
+                        <td>
+                            <strong>{{ row.historical_san }}</strong>
+                            <span class="muted text-sm">{{ row.historical_eval }}</span>
                             {% if row.is_historical %}<span class="badge badge--gold">GM</span>{% endif %}
                         </td>
-                        <td>{% if row.cpl is not None %}{{ row.cpl }}{% else %}—{% endif %}</td>
-                        <td>{{ row.classification_label }}</td>
+                        <td>
+                            {% if row.best_san %}
+                            <strong>{{ row.best_san }}</strong>
+                            <span class="muted text-sm">{{ row.best_eval }}</span>
+                            {% else %}—{% endif %}
+                        </td>
+                        <td>
+                            {% if row.by_user and row.classification_label %}
+                                {{ row.classification_label }}{% if row.cpl is not None %} ({{ row.cpl }} cp){% endif %}
+                            {% else %}—{% endif %}
+                        </td>
                     </tr>
                     {% empty %}
                     <tr>
-                        <td colspan="5" class="muted text-center">
+                        <td colspan="6" class="muted text-center">
                             No se registraron jugadas.
                         </td>
                     </tr>

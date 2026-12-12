@@ -768,6 +768,14 @@ class SolitaireAttempt(models.Model):
         blank=True,
         help_text="Pérdida de centipeones de la jugada enviada"
     )
+    user_evaluation = models.IntegerField(
+        null=True,
+        blank=True,
+        help_text=(
+            "Evaluación del motor de la jugada del usuario (centipeones, "
+            "perspectiva del jugador)"
+        )
+    )
     classification = models.CharField(
         max_length=20,
         default="unregistered",

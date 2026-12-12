@@ -18,7 +18,6 @@ from .models import SolitaireSession
 from .solitaire_evaluation import (
     BLUNDER_CODE,
     UNREGISTERED_CODE,
-    classification_label,
 )
 from .solitaire_repository import SolitaireDB
 from .solitaire_service import (
@@ -26,6 +25,7 @@ from .solitaire_service import (
     SolitaireUnavailable,
     START_PLY,
     abandon_session,
+    build_history,
     build_page_context,
     get_active_session,
     process_guess,
@@ -177,28 +177,14 @@ def solitaire_results(request, session_id):
     game = db.get_game(session.game_id)
     stats = session_stats(session)
 
-    # Histórico de jugadas del GM para comparar en la tabla.
+    # Historial completo con las tres jugadas y sus evaluaciones.
     positions = db.get_played_positions(
         session.game_id, START_PLY, session.total_plies
     )
-    historical_by_ply = {
-        row["ply"]: row["historical_move_san"] for row in positions
+    attempts_by_ply = {
+        attempt.ply: attempt for attempt in stats["attempts"]
     }
-
-    rows = [
-        {
-            "ply": attempt.ply,
-            "user_san": attempt.move_san,
-            "historical_san": historical_by_ply.get(attempt.ply, ""),
-            "cpl": attempt.cpl,
-            "classification_label": classification_label(
-                attempt.classification
-            ),
-            "is_historical": attempt.is_historical,
-            "is_acceptable": attempt.is_acceptable,
-        }
-        for attempt in stats["attempts"]
-    ]
+    rows = build_history(session, positions, attempts_by_ply)
 
     classification_rows = [
         ("Excelente", stats["counts"]["excellent"]),

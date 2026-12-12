@@ -54,27 +54,42 @@
 
     <section class="mt-6">
         <h4>Historial</h4>
+        <p class="muted text-sm">
+            Evaluaciones desde tu perspectiva (positivo = mejor para ti).
+        </p>
         <div class="table-wrap">
             <table class="table">
                 <thead>
                     <tr>
                         <th>Ply</th>
-                        <th>Jugada</th>
                         <th>Color</th>
-                        <th>Evaluación</th>
+                        <th>Tu jugada</th>
+                        <th>Histórica</th>
+                        <th>Mejor del motor</th>
+                        <th>Clasificación</th>
                     </tr>
                 </thead>
                 <tbody id="history-body">
                     {% for item in history %}
                     <tr class="{% if item.by_user %}bg-solved{% endif %}">
                         <td>{{ item.ply }}</td>
-                        <td>
-                            {{ item.san }}
-                            {% if item.user_san and item.user_san != item.san %}
-                            <span class="muted">(tú: {{ item.user_san }})</span>
-                            {% endif %}
-                        </td>
                         <td>{% if item.side_to_move == 'w' %}Blancas{% else %}Negras{% endif %}</td>
+                        <td>
+                            {% if item.user_san %}
+                            <strong>{{ item.user_san }}</strong>
+                            <span class="muted text-sm">{{ item.user_eval }}</span>
+                            {% else %}—{% endif %}
+                        </td>
+                        <td>
+                            <strong>{{ item.historical_san }}</strong>
+                            <span class="muted text-sm">{{ item.historical_eval }}</span>
+                        </td>
+                        <td>
+                            {% if item.best_san %}
+                            <strong>{{ item.best_san }}</strong>
+                            <span class="muted text-sm">{{ item.best_eval }}</span>
+                            {% else %}—{% endif %}
+                        </td>
                         <td>
                             {% if item.by_user and item.classification_label %}
                                 {{ item.classification_label }}{% if item.cpl != None %} ({{ item.cpl }} cp){% endif %}
@@ -83,7 +98,7 @@
                     </tr>
                     {% empty %}
                     <tr id="history-empty">
-                        <td colspan="4" class="muted text-center">Aún no hay movimientos.</td>
+                        <td colspan="6" class="muted text-center">Aún no hay movimientos.</td>
                     </tr>
                     {% endfor %}
                 </tbody>
@@ -159,6 +174,9 @@ document.addEventListener("DOMContentLoaded", () => {
     /**
      * Muestra el panel con la evaluación de la jugada.
      *
+     * Incluye la comparación de las tres jugadas con sus evaluaciones y una
+     * explicación del resultado.
+     *
      * @param {object} result
      */
     function showResult(result) {
@@ -167,24 +185,53 @@ document.addEventListener("DOMContentLoaded", () => {
         statusEl.textContent = "";
 
         const cplText =
-            result.cpl !== null ? ` (${result.cpl} cp)` : "";
-        let badge = "No recomendada por el motor";
-        if (result.is_historical) {
-            badge = "Coincide con la jugada del GM";
+            result.cpl !== null ? `${result.cpl} cp` : "no disponible";
+
+        let summary = "";
+        if (result.is_historical && result.is_acceptable) {
+            summary =
+                "Coincidiste con la jugada histórica y además es la mejor del motor.";
+        } else if (result.is_historical) {
+            summary =
+                "Coincidiste con la jugada histórica del gran maestro.";
         } else if (result.is_acceptable) {
-            badge = "Alternativa aceptable";
+            summary =
+                "Alternativa aceptable: no es la histórica, pero está dentro del umbral de calidad.";
+        } else {
+            summary =
+                "Tu jugada no está en el catálogo de jugadas aceptables del motor para esta posición.";
         }
 
         resultPanel.innerHTML = `
             <h4 class="result-panel__title text-center ${classificationColor(result.classification)}">
-                ${result.classification_label}${cplText}
+                ${result.classification_label}
             </h4>
-            <div class="result-panel__elo">
-                <div>Tu jugada: <strong>${result.user_move_san}</strong></div>
-                <div>Jugada histórica: <strong>${result.historical_move_san}</strong></div>
-                <div>Mejor de Stockfish: <strong>${result.best_move_san || "—"}</strong></div>
-                <div>${badge}</div>
+            <p class="text-center muted text-sm">${summary}</p>
+
+            <div class="comparison">
+                <div class="comparison__row">
+                    <span class="comparison__label">Tu jugada</span>
+                    <span class="comparison__move">${result.user_move_san}</span>
+                    <span class="comparison__eval">${result.user_evaluation_text || "—"}</span>
+                </div>
+                <div class="comparison__row">
+                    <span class="comparison__label">Jugada histórica</span>
+                    <span class="comparison__move">${result.historical_move_san}</span>
+                    <span class="comparison__eval">${result.historical_evaluation_text || "—"}</span>
+                </div>
+                <div class="comparison__row">
+                    <span class="comparison__label">Mejor del motor</span>
+                    <span class="comparison__move">${result.best_move_san || "—"}</span>
+                    <span class="comparison__eval">${result.best_evaluation_text || "—"}</span>
+                </div>
             </div>
+
+            <p class="text-sm muted">
+                Pérdida de centipeones (CPL): <strong>${cplText}</strong>.
+                Las evaluaciones son desde tu perspectiva (positivo = mejor
+                para ti).
+            </p>
+
             <div class="marker-legend">
                 <span class="marker-legend__item">
                     <span class="marker-legend__dot marker-legend__dot--player"></span>
@@ -241,32 +288,37 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     /**
+     * Construye la celda de una jugada con su evaluación.
+     *
+     * @param {string|null} san
+     * @param {string|null} evalText
+     * @returns {string}
+     */
+    function moveCell(san, evalText) {
+        if (!san) return "—";
+        return `<strong>${san}</strong> <span class="muted text-sm">${evalText || ""}</span>`;
+    }
+
+    /**
      * Añade una fila al historial.
      *
-     * @param {number} ply
-     * @param {string} san
-     * @param {string} colorLabel
-     * @param {string} evalText
-     * @param {string|null} guessedSan
+     * @param {object} item
      */
-    function addHistoryRow(ply, san, colorLabel, evalText, guessedSan) {
+    function addHistoryRow(item) {
         const empty = document.getElementById("history-empty");
         if (empty) empty.remove();
 
-        const guess =
-            guessedSan && guessedSan !== san
-                ? ` <span class="muted">(tú: ${guessedSan})</span>`
-                : "";
-
         const row = document.createElement("tr");
-        if (colorLabel === USER_COLOR_LABEL) {
+        if (item.byUser) {
             row.classList.add("bg-solved");
         }
         row.innerHTML = `
-            <td>${ply}</td>
-            <td>${san}${guess}</td>
-            <td>${colorLabel}</td>
-            <td>${evalText || "—"}</td>
+            <td>${item.ply}</td>
+            <td>${item.colorLabel}</td>
+            <td>${moveCell(item.userSan, item.userEval)}</td>
+            <td>${moveCell(item.historicalSan, item.historicalEval)}</td>
+            <td>${moveCell(item.bestSan, item.bestEval)}</td>
+            <td>${item.classification || "—"}</td>
         `;
         historyBody.appendChild(row);
     }
@@ -277,27 +329,36 @@ document.addEventListener("DOMContentLoaded", () => {
      * @param {object} result
      */
     function appendHistory(result) {
-        const evalText =
-            result.classification_label +
-            (result.cpl !== null ? ` (${result.cpl} cp)` : "");
-        addHistoryRow(
-            result.ply,
-            result.historical_move_san,
-            USER_COLOR_LABEL,
-            evalText,
-            result.user_move_san,
-        );
+        const cplText =
+            result.cpl !== null ? ` (${result.cpl} cp)` : "";
+        addHistoryRow({
+            ply: result.ply,
+            colorLabel: USER_COLOR_LABEL,
+            userSan: result.user_move_san,
+            userEval: result.user_evaluation_text,
+            historicalSan: result.historical_move_san,
+            historicalEval: result.historical_evaluation_text,
+            bestSan: result.best_move_san,
+            bestEval: result.best_evaluation_text,
+            classification: result.classification_label + cplText,
+            byUser: true,
+        });
 
         (result.reveal || [])
             .filter((move) => move.kind === "opponent")
             .forEach((move) => {
-                addHistoryRow(
-                    move.ply,
-                    move.san,
-                    OPPONENT_COLOR_LABEL,
-                    "—",
-                    null,
-                );
+                addHistoryRow({
+                    ply: move.ply,
+                    colorLabel: OPPONENT_COLOR_LABEL,
+                    userSan: null,
+                    userEval: null,
+                    historicalSan: move.san,
+                    historicalEval: "—",
+                    bestSan: null,
+                    bestEval: null,
+                    classification: "—",
+                    byUser: false,
+                });
             });
     }
 

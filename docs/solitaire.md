@@ -226,12 +226,18 @@ los índices únicos de `(game_id, ply)` y `(position_id, move_uci)`.
 | no registrada | No recomendada por el motor |
 
 5. Se muestra la comparación (jugada del usuario / histórica / mejor del
-   motor) y se marcan las tres jugadas en el tablero con colores (leyenda
+   motor) con la evaluación del motor de cada una, una explicación del
+   resultado y las tres jugadas marcadas en el tablero con colores (leyenda
    incluida).
 6. El tablero **no avanza solo**: el usuario revisa la posición y pulsa
    "Continuar (jugada histórica: …)" para revelar la línea y pasar al
    siguiente turno.
 7. Se avanza hasta el siguiente turno del usuario o el final de la partida.
+
+El historial (en la partida y en los resultados) muestra, por cada ply, tu
+jugada, la histórica y la mejor del motor, cada una con su evaluación, más la
+clasificación y el CPL. Las evaluaciones se muestran desde la perspectiva del
+usuario (positivo = mejor para él).
 
 La página nunca revela jugadas futuras: solo expone los movimientos ya
 jugados y, tras cada envío, la jugada histórica inmediata y la respuesta del

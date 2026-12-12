@@ -1661,6 +1661,39 @@ chess-board::part(board) {
   background: var(--cm-move-best);
 }
 
+/* Comparación de las tres jugadas en el panel de resultado. */
+.comparison {
+  display: flex;
+  flex-direction: column;
+}
+
+.comparison__row {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  align-items: center;
+  gap: var(--cm-space-3);
+  padding: var(--cm-space-2) 0;
+  border-bottom: 1px solid var(--cm-border);
+}
+
+.comparison__row:last-child {
+  border-bottom: none;
+}
+
+.comparison__label {
+  color: var(--cm-text-muted);
+  font-size: 0.875rem;
+}
+
+.comparison__move {
+  font-weight: 600;
+}
+
+.comparison__eval {
+  font-variant-numeric: tabular-nums;
+  color: var(--cm-text-muted);
+}
+
 /* Columna que envuelve al panel de resultado en Vision Rush: centra el
    resumen verticalmente dentro de la fila (que se estira a la altura del
    tablero). */

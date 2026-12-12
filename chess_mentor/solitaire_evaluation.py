@@ -17,6 +17,9 @@ entrenamiento, y así se pueden probar sin motor.
 # es negativo. No se mezcla con centipeones normales: el valor es mucho mayor.
 MATE_BASE = 100000
 
+# Por encima de este valor se considera una evaluación de mate.
+MATE_DISPLAY_THRESHOLD = 90000
+
 # Umbrales de clasificación por CPL (en centipeones).
 # Se centralizan aquí para poder ajustarlos sin tocar la lógica.
 # Cada tupla es (cota_superior_inclusive, código, etiqueta).
@@ -110,3 +113,28 @@ def classification_label(code):
         if threshold_code == code:
             return label
     return code
+
+
+def format_evaluation(cp):
+    """
+    Formatea una evaluación en centipeones para mostrarla.
+
+    - ``None`` → "—".
+    - Mates codificados → "M3" / "-M2".
+    - Centipeones → "+1.25" / "-0.40" / "0.00".
+
+    :param cp: ``int`` o ``None``.
+    :return: ``str``.
+    """
+    if cp is None:
+        return "—"
+
+    if abs(cp) >= MATE_DISPLAY_THRESHOLD:
+        distance = MATE_BASE - abs(cp)
+        sign = "-" if cp < 0 else ""
+        return f"{sign}M{distance}"
+
+    value = cp / 100
+    if value == 0:
+        return "0.00"
+    return f"{value:+.2f}"

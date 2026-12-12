@@ -247,8 +247,9 @@ class SolitaireDB:
         posiciones futuras.
         """
         rows = self._fetchall(
-            "SELECT id, ply, historical_move_uci, historical_move_san, "
-            "side_to_move FROM positions "
+            "SELECT id, ply, fen, side_to_move, historical_move_uci, "
+            "historical_move_san, evaluation_before, historical_evaluation, "
+            "historical_cpl, best_move_uci, analysis_depth FROM positions "
             "WHERE game_id = ? AND ply BETWEEN ? AND ? "
             "ORDER BY ply ASC",
             (game_id, from_ply, to_ply),
