@@ -1,7 +1,7 @@
 from django.urls import path
 from django.views.generic import RedirectView
 
-from . import views
+from . import solitaire_views, views
 
 urlpatterns = [
     # Home / Dashboard
@@ -73,6 +73,20 @@ urlpatterns = [
          views.document_delete, name="document_delete"),
     path("documents/categories/", views.categories_list, name="categories"),
     path("documents/tags/", views.tags_list, name="tags"),
+
+    # Chess Solitaire
+    path("solitaire/", solitaire_views.solitaire_start,
+         name="solitaire_start"),
+    path("solitaire/new/", solitaire_views.solitaire_new,
+         name="solitaire_new"),
+    path("solitaire/puzzle/", solitaire_views.solitaire_puzzle,
+         name="solitaire_puzzle"),
+    path("solitaire/submit/", solitaire_views.solitaire_submit,
+         name="solitaire_submit"),
+    path("solitaire/abandon/", solitaire_views.solitaire_abandon,
+         name="solitaire_abandon"),
+    path("solitaire/results/<int:session_id>/",
+         solitaire_views.solitaire_results, name="solitaire_results"),
 
     # Analysis
     path("analysis/", views.analysis, name="analysis"),

@@ -1,0 +1,114 @@
+{% extends "base.html" %}
+{% block title %}Chess Solitaire | Resultados{% endblock %}
+
+{% block content %}
+<article>
+    <header class="text-center">
+        <h3>
+            {% if game %}
+                {{ game.white_player }} vs {{ game.black_player }}
+            {% else %}
+                Partida no disponible
+            {% endif %}
+        </h3>
+        <p class="muted">
+            {% if game and game.event %}{{ game.event }}{% endif %}
+            {% if game and game.year %} · {{ game.year }}{% endif %}
+            · Jugaste con
+            <strong>{% if session.user_color == 'w' %}Blancas{% else %}Negras{% endif %}</strong>
+        </p>
+        <p>
+            Estado: <strong>{{ session.get_status_display }}</strong>
+            · Jugadas: <strong>{{ stats.total }}</strong>
+        </p>
+    </header>
+
+    <div class="stats-grid mt-5">
+        <div class="stat stat--success">
+            <div class="stat__label">Jugadas aceptables</div>
+            <div class="stat__value">{{ stats.acceptable }}</div>
+            <div class="stat__pct">{{ stats.acceptable_pct }}%</div>
+        </div>
+        <div class="stat stat--info">
+            <div class="stat__label">Coinciden con el GM</div>
+            <div class="stat__value">{{ stats.historical }}</div>
+            <div class="stat__pct">{{ stats.historical_pct }}%</div>
+        </div>
+        <div class="stat">
+            <div class="stat__label">CPL medio</div>
+            <div class="stat__value">
+                {% if stats.avg_cpl is not None %}{{ stats.avg_cpl }}{% else %}—{% endif %}
+            </div>
+        </div>
+    </div>
+
+    <section class="mt-6">
+        <h4>Clasificación de tus jugadas</h4>
+        <div class="table-wrap">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Clasificación</th>
+                        <th>Cantidad</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for label, count in classification_rows %}
+                    <tr>
+                        <td>{{ label }}</td>
+                        <td>{{ count }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="mt-6">
+        <h4>Jugadas</h4>
+        <div class="table-wrap">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Ply</th>
+                        <th>Tu jugada</th>
+                        <th>Jugada histórica</th>
+                        <th>CPL</th>
+                        <th>Clasificación</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in rows %}
+                    <tr class="{% if row.is_acceptable %}bg-solved{% else %}bg-failed{% endif %}">
+                        <td>{{ row.ply }}</td>
+                        <td>{{ row.user_san }}</td>
+                        <td>
+                            {{ row.historical_san }}
+                            {% if row.is_historical %}<span class="badge badge--gold">GM</span>{% endif %}
+                        </td>
+                        <td>{% if row.cpl is not None %}{{ row.cpl }}{% else %}—{% endif %}</td>
+                        <td>{{ row.classification_label }}</td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="5" class="muted text-center">
+                            No se registraron jugadas.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <div class="text-center mt-6">
+        <form method="post" action="{% url 'solitaire_new' %}">
+            {% csrf_token %}
+            <button type="submit" class="btn btn--primary">Nueva sesión</button>
+        </form>
+        <p class="mt-3">
+            <a href="{% url 'solitaire_start' %}" class="btn btn--outline">Volver</a>
+        </p>
+    </div>
+</article>
+{% endblock %}

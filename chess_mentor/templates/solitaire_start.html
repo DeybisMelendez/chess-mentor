@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% block title %}Chess Solitaire{% endblock %}
+
+{% block content %}
+<article>
+    <header class="text-center">
+        <h3>Chess Solitaire</h3>
+        <p class="muted">
+            Reproduce partidas históricas: propón tus jugadas y compáralas con
+            el gran maestro y con Stockfish.
+        </p>
+    </header>
+
+    {% if error %}
+    <p class="text-red text-center">{{ error }}</p>
+    {% endif %}
+
+    {% if not library_available %}
+    <div class="panel panel--pad-lg mt-5">
+        <p class="text-warning">
+            <strong>La biblioteca de partidas no está preparada.</strong>
+        </p>
+        <p>Genera la base de datos con:</p>
+        <pre class="mono text-sm">python manage.py prepare_solitaire_games --pgn morphy.pgn --stockfish /ruta/stockfish</pre>
+    </div>
+    {% else %}
+    <div class="stats-grid mt-5">
+        <div class="stat">
+            <div class="stat__label">Partidas disponibles</div>
+            <div class="stat__value">{{ total_games }}</div>
+        </div>
+    </div>
+
+    {% if active_session %}
+    <div class="panel panel--pad-lg mt-5">
+        <h4>Sesión en curso</h4>
+        <p>
+            Juegas con
+            <strong>{% if active_session.user_color == 'w' %}Blancas{% else %}Negras{% endif %}</strong>.
+            Jugadas realizadas: <strong>{{ active_session.moves_made }}</strong>.
+        </p>
+        <div class="mt-3">
+            <a href="{% url 'solitaire_puzzle' %}" class="btn btn--primary">Continuar</a>
+        </div>
+        <form method="post" action="{% url 'solitaire_abandon' %}" class="mt-3">
+            {% csrf_token %}
+            <button type="submit" class="btn btn--outline">Abandonar sesión</button>
+        </form>
+    </div>
+    {% else %}
+    <form method="post" action="{% url 'solitaire_new' %}" class="text-center mt-5">
+        {% csrf_token %}
+        <button type="submit" class="btn btn--primary btn--lg">
+            Comenzar nueva sesión
+        </button>
+    </form>
+    {% endif %}
+
+    {% if recent_sessions %}
+    <section class="mt-6">
+        <h4>Sesiones recientes</h4>
+        <div class="table-wrap">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Inicio</th>
+                        <th>Color</th>
+                        <th>Jugadas</th>
+                        <th>Estado</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for s in recent_sessions %}
+                    <tr>
+                        <td>{{ s.started_at|date:"d/m/Y H:i" }}</td>
+                        <td>{% if s.user_color == 'w' %}Blancas{% else %}Negras{% endif %}</td>
+                        <td>{{ s.moves_made }}</td>
+                        <td>{{ s.get_status_display }}</td>
+                        <td>
+                            <a href="{% url 'solitaire_results' s.id %}" class="btn btn--ghost btn--sm">
+                                Ver
+                            </a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+    {% endif %}
+    {% endif %}
+</article>
+{% endblock %}

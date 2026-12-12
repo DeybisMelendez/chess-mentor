@@ -41,5 +41,8 @@ xac
 xad
 *shm
 *wal
+*-journal
 
 media/
+
+*.pgn

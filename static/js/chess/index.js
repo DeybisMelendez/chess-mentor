@@ -22,3 +22,4 @@ export {
   PROMOTION_PIECES,
 } from "./promotion.js";
 export { PuzzleSession } from "./puzzle-session.js";
+export { SolitaireSession } from "./solitaire-session.js";

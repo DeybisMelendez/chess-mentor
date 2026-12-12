@@ -8,6 +8,8 @@ alrededor de esos temas usando puzzles de Lichess.
 ## Modos de entrenamiento
 
 - **Ciclo semanal**: puzzles de los temas más débiles, con Elo global y por tema.
+- **Chess Solitaire**: reproduce partidas históricas y compara tus jugadas con
+  el gran maestro y con Stockfish.
 - **Blitz Tactics**: contrarreloj con 3 fallos como límite.
 - **Vision Rush**: ejercicios de percepción del tablero generados al vuelo.
 - **Entrenamiento libre**: puzzles por tema y dificultad, sin afectar el Elo.
@@ -40,6 +42,7 @@ La documentación ampliada está en [`docs/`](./docs/README.md):
 - [Arquitectura](./docs/arquitectura.md)
 - [Modelo de datos y sistema Elo](./docs/modelo-de-datos.md)
 - [Modos de entrenamiento](./docs/modos-de-entrenamiento.md)
+- [Chess Solitaire](./docs/solitaire.md)
 - [Frontend y design system](./docs/frontend.md)
 - [Rutas y endpoints](./docs/endpoints.md)
 - [Comandos y scripts](./docs/comandos.md)

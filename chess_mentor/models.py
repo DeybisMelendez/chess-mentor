@@ -671,3 +671,124 @@ class Document(models.Model):
         if self.file:
             self.file.delete()
         super().delete(using, keep_parents)
+
+
+class SolitaireSession(models.Model):
+    """
+    Sesión de entrenamiento de Chess Solitaire.
+
+    La partida y sus análisis viven en ``solitaire_games.sqlite3``. Aquí solo
+    se guarda la referencia estable (``game_id``) y el estado de la sesión,
+    junto con los intentos del usuario.
+    """
+    STATUS_ACTIVE = "active"
+    STATUS_COMPLETED = "completed"
+    STATUS_ABANDONED = "abandoned"
+    STATUS_CHOICES = [
+        (STATUS_ACTIVE, "Activa"),
+        (STATUS_COMPLETED, "Completada"),
+        (STATUS_ABANDONED, "Abandonada"),
+    ]
+    COLOR_CHOICES = [
+        ("w", "Blancas"),
+        ("b", "Negras"),
+    ]
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="solitaire_sessions"
+    )
+    game_id = models.PositiveIntegerField(
+        help_text="ID de la partida en solitaire_games.sqlite3"
+    )
+    user_color = models.CharField(
+        max_length=1,
+        choices=COLOR_CHOICES,
+        help_text="Color que controla el usuario (elegido del ganador)"
+    )
+    status = models.CharField(
+        max_length=12,
+        choices=STATUS_CHOICES,
+        default=STATUS_ACTIVE
+    )
+    current_ply = models.PositiveIntegerField(
+        default=16,
+        help_text="Ply de la posición que toca jugar al usuario"
+    )
+    moves_made = models.PositiveIntegerField(
+        default=0,
+        help_text="Cantidad de jugadas enviadas por el usuario"
+    )
+    total_plies = models.PositiveIntegerField(
+        default=0,
+        help_text="Total de plies de la partida (caché de la base externa)"
+    )
+    result = models.CharField(
+        max_length=20,
+        blank=True,
+        default="",
+        help_text="Resultado resumido al finalizar la sesión"
+    )
+    started_at = models.DateTimeField(auto_now_add=True)
+    finished_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        indexes = [
+            models.Index(fields=["user", "status"]),
+            models.Index(fields=["user", "started_at"]),
+        ]
+        ordering = ["-started_at"]
+
+    def __str__(self):
+        return f"Solitaire - {self.user} - partida {self.game_id}"
+
+    @property
+    def is_active(self):
+        return self.status == self.STATUS_ACTIVE
+
+
+class SolitaireAttempt(models.Model):
+    """
+    Intento (jugada enviada) dentro de una sesión de Chess Solitaire.
+    """
+    session = models.ForeignKey(
+        SolitaireSession,
+        on_delete=models.CASCADE,
+        related_name="attempts"
+    )
+    position_id = models.PositiveIntegerField(
+        help_text="ID de la posición en solitaire_games.sqlite3"
+    )
+    ply = models.PositiveIntegerField(default=16)
+    move_uci = models.CharField(max_length=10)
+    move_san = models.CharField(max_length=20, blank=True, default="")
+    cpl = models.IntegerField(
+        null=True,
+        blank=True,
+        help_text="Pérdida de centipeones de la jugada enviada"
+    )
+    classification = models.CharField(
+        max_length=20,
+        default="unregistered",
+        help_text="Código de clasificación (excellent, good, ...)"
+    )
+    is_historical = models.BooleanField(
+        default=False,
+        help_text="Si coincide con la jugada histórica del GM"
+    )
+    is_acceptable = models.BooleanField(
+        default=False,
+        help_text="Si está en el catálogo de jugadas aceptables"
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        indexes = [
+            models.Index(fields=["session", "created_at"]),
+            models.Index(fields=["session", "ply"]),
+        ]
+        ordering = ["created_at"]
+
+    def __str__(self):
+        return f"Solitaire attempt - {self.move_uci} ({self.classification})"

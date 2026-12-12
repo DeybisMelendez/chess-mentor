@@ -62,7 +62,10 @@ de Chessboard.js con etiqueta HTML personalizada) y **ChessJS** para la lógica.
   y la carga de dependencias en `_board_scripts.html`.
 - Los scripts de integración están en `static/js/chess/`: `board.js`,
   `engine.js`, `highlight.js`, `index.js`, `promotion.js`,
-  `puzzle-session.js`, `sound.js`.
+  `puzzle-session.js`, `solitaire-session.js`, `sound.js`.
+- `solitaire-session.js` implementa el flujo "propón y revela" de Chess
+  Solitaire: el usuario propone una jugada, el servidor la clasifica y luego
+  se animan la jugada histórica y la respuesta del rival.
 
 ## Layouts de los modos de puzzle
 

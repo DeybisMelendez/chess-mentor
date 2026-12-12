@@ -12,14 +12,19 @@ entrena-chess/
 ├── chess_mentor/          # App principal (label de Django: "chess")
 │   ├── models.py          # Modelos de dominio
 │   ├── views.py           # Vistas de entrenamiento, historial y documentos
+│   ├── solitaire_views.py # Vistas de Chess Solitaire
 │   ├── urls.py            # Rutas de la app
 │   ├── forms.py           # Formulario de configuración del plan
 │   ├── admin.py           # Registro de modelos en el admin
 │   ├── repository.py      # Acceso a la SQLite de puzzles de Lichess
+│   ├── solitaire_repository.py # Acceso a solitaire_games.sqlite3
+│   ├── solitaire_service.py    # Lógica de sesiones de Chess Solitaire
+│   ├── solitaire_evaluation.py # CPL, perspectiva y clasificación
+│   ├── solitaire_analysis.py   # Análisis con Stockfish (offline)
 │   ├── utils.py           # Selección de puzzles, Elo adaptativo, Vision Rush
 │   ├── signals.py         # Creación automática de Elo/ThemeElo/temas del ciclo
 │   ├── templatetags/      # static_version, dict_filters
-│   ├── management/commands/  # sync_themes, ensure_theme_elos
+│   ├── management/commands/  # sync_themes, ensure_theme_elos, prepare_solitaire_games
 │   ├── migrations/        # Migraciones (no modificar las existentes)
 │   └── templates/         # Templates HTML (+ subcarpeta chess/ para el tablero)
 ├── static/                # CSS, JS y recursos del design system
@@ -30,6 +35,7 @@ entrena-chess/
 ├── media/                 # Archivos subidos (PDF), fuera de control de versiones
 ├── lichess_db_puzzle.csv  # Dataset original (no versionado)
 ├── lichess_puzzles.sqlite3# Base de puzzles reducida (no versionada)
+├── solitaire_games.sqlite3# Base de partidas y análisis de Chess Solitaire
 ├── import_lichess_puzzles.py
 ├── check_spanish.py
 ├── db.sqlite3             # Base de la app (no versionada)

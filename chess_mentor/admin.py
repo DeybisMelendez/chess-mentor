@@ -4,7 +4,8 @@ from django.contrib.auth import get_user_model
 from .models import (ActiveExercise, BlitzTacticsAttempt, BlitzTacticsSession,
                      Document, DocumentCategory, DocumentTag, Elo,
                      EloSnapshot, FreeActiveExercise, FreePuzzleAttempt,
-                     PuzzleAttempt, RetryPuzzle, Theme, ThemeCategory,
+                     PuzzleAttempt, RetryPuzzle, SolitaireAttempt,
+                     SolitaireSession, Theme, ThemeCategory,
                      ThemeElo, TrainingCycle, TrainingCycleTheme,
                      TrainingPlanConfig,
                      VisionRushAttempt, VisionRushSession)
@@ -394,3 +395,48 @@ class EloSnapshotAdmin(admin.ModelAdmin):
     list_select_related = ("user",)
     date_hierarchy = "date"
     ordering = ("-date",)
+
+
+@admin.register(SolitaireSession)
+class SolitaireSessionAdmin(admin.ModelAdmin):
+    list_display = (
+        "user",
+        "game_id",
+        "user_color",
+        "status",
+        "current_ply",
+        "moves_made",
+        "total_plies",
+        "started_at",
+    )
+    list_filter = ("status", "user_color", "started_at")
+    search_fields = ("user__username", "user__email")
+    readonly_fields = ("started_at",)
+    autocomplete_fields = ("user",)
+    date_hierarchy = "started_at"
+    list_select_related = ("user",)
+
+
+@admin.register(SolitaireAttempt)
+class SolitaireAttemptAdmin(admin.ModelAdmin):
+    list_display = (
+        "session",
+        "ply",
+        "move_uci",
+        "move_san",
+        "cpl",
+        "classification",
+        "is_historical",
+        "is_acceptable",
+        "created_at",
+    )
+    list_filter = ("classification", "is_historical", "is_acceptable")
+    search_fields = (
+        "move_uci",
+        "move_san",
+        "session__user__username",
+    )
+    readonly_fields = ("created_at",)
+    autocomplete_fields = ("session",)
+    date_hierarchy = "created_at"
+    list_select_related = ("session", "session__user")

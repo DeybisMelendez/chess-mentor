@@ -34,6 +34,26 @@ python manage.py ensure_theme_elos
 
 Imprime cuántos `ThemeElo` se crearon.
 
+### `python manage.py prepare_solitaire_games`
+
+Importa partidas PGN y genera `solitaire_games.sqlite3` con los análisis de
+Stockfish para Chess Solitaire. Es **offline**: el servidor web nunca ejecuta
+el motor.
+
+```bash
+python manage.py prepare_solitaire_games \
+    --pgn morphy.pgn \
+    --stockfish /usr/bin/stockfish \
+    --depth 12 --multipv 10 --threads 2
+```
+
+Opciones principales: `--pgn`, `--stockfish`, `--db`, `--depth`, `--multipv`,
+`--time-limit`, `--cpl-threshold`, `--threads`, `--hash`, `--force-reanalyze`
+y `--limit`. El comando valida el motor por UCI, es incremental (omite
+duplicados por firma) y registra cada proceso en `analysis_runs`.
+
+Ver [solitaire.md](./solitaire.md) para el detalle completo.
+
 ## Scripts de la raíz
 
 ### `import_lichess_puzzles.py`

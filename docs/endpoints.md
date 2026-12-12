@@ -52,6 +52,17 @@ Las rutas de la app se definen en `chess_mentor/urls.py` y se incluyen desde
 | GET | `/free/retry/<puzzle_id>/` | `free_training_retry` |
 | GET | `/free/history/` | redirige a `puzzle_history` |
 
+## Chess Solitaire
+
+| Método | Ruta | Vista |
+| --- | --- | --- |
+| GET | `/solitaire/` | `solitaire_start` |
+| POST | `/solitaire/new/` | `solitaire_new` |
+| GET | `/solitaire/puzzle/` | `solitaire_puzzle` |
+| POST | `/solitaire/submit/` | `solitaire_submit` |
+| POST | `/solitaire/abandon/` | `solitaire_abandon` |
+| GET | `/solitaire/results/<session_id>/` | `solitaire_results` |
+
 ## Documentos
 
 | Método | Ruta | Vista | Acceso |
@@ -171,6 +182,45 @@ Si `retry` es `true`, se mantiene el mismo puzzle. Si no hay siguiente puzzle,
 
 Sin cuerpo relevante. Descarta el puzzle actual (no cuenta como fallo) y
 devuelve el siguiente, o `{ "status": "ok", "next_puzzle": null, "redirect": "/free/" }`.
+
+### `POST /solitaire/submit/`
+
+```json
+{ "position_id": 123, "move_uci": "d2d4" }
+```
+
+Respuesta:
+
+```json
+{
+  "status": "ok",
+  "result": {
+    "ply": 16,
+    "classification": "excellent",
+    "classification_label": "Excelente",
+    "cpl": 8,
+    "is_historical": false,
+    "is_acceptable": true,
+    "user_move_san": "d4",
+    "historical_move_san": "h3",
+    "best_move_san": "h3",
+    "reveal": [
+      { "ply": 16, "uci": "h2h3", "san": "h3", "kind": "player" },
+      { "ply": 17, "uci": "c6b8", "san": "Nb8", "kind": "opponent" }
+    ],
+    "finished": false,
+    "next_fen": "...",
+    "next_position_id": 124,
+    "next_ply": 18
+  },
+  "session_status": { "status": "active", "finished": false },
+  "results_url": "/solitaire/results/1/"
+}
+```
+
+Errores: `400` si no hay sesión activa, la posición no es la del turno o la
+jugada es ilegal. La clasificación `unregistered` indica que la jugada no está
+en el catálogo del motor (no implica que sea mala en términos absolutos).
 
 ## Templates relevantes
 

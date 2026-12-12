@@ -1,0 +1,296 @@
+{% extends "base.html" %}
+{% block title %}Chess Solitaire | Partida{% endblock %}
+
+{% block content %}
+{% load static %}
+
+{% include "chess/_board_scripts.html" %}
+
+<article>
+    <header class="text-center">
+        <h3>{{ game.white_player }} vs {{ game.black_player }}</h3>
+        <p class="muted">
+            {% if game.event %}{{ game.event }}{% endif %}
+            {% if game.year %} · {{ game.year }}{% endif %}
+            · Juegas con <strong>{{ user_color_label }}</strong>
+        </p>
+        <p>Jugada {{ move_number }} · Ply {{ ply }}</p>
+    </header>
+
+    <div class="text-center mb-3">
+        <form method="post" action="{% url 'solitaire_abandon' %}">
+            {% csrf_token %}
+            <button type="submit" class="btn btn--outline">Abandonar</button>
+        </form>
+    </div>
+
+    <p id="status" class="text-center"></p>
+
+    <div class="puzzle-layout" id="puzzle-layout">
+        {% include "chess/_board.html" with fen=fen orientation=orientation %}
+
+        <div id="result" class="hidden">
+            <div id="result-panel" class="result-panel"></div>
+
+            <div class="text-center mt-3">
+                <a
+                    id="finish-btn"
+                    href="{% url 'solitaire_results' session.id %}"
+                    class="btn btn--primary hidden"
+                >
+                    Ver resultados
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <section class="mt-6">
+        <h4>Historial</h4>
+        <div class="table-wrap">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Ply</th>
+                        <th>Jugada</th>
+                        <th>Color</th>
+                        <th>Evaluación</th>
+                    </tr>
+                </thead>
+                <tbody id="history-body">
+                    {% for item in history %}
+                    <tr class="{% if item.by_user %}bg-solved{% endif %}">
+                        <td>{{ item.ply }}</td>
+                        <td>
+                            {{ item.san }}
+                            {% if item.user_san and item.user_san != item.san %}
+                            <span class="muted">(tú: {{ item.user_san }})</span>
+                            {% endif %}
+                        </td>
+                        <td>{% if item.side_to_move == 'w' %}Blancas{% else %}Negras{% endif %}</td>
+                        <td>
+                            {% if item.by_user and item.classification_label %}
+                                {{ item.classification_label }}{% if item.cpl != None %} ({{ item.cpl }} cp){% endif %}
+                            {% else %}—{% endif %}
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr id="history-empty">
+                        <td colspan="4" class="muted text-center">Aún no hay movimientos.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+</article>
+
+<script type="module">
+import {
+    SolitaireSession,
+    configureSounds,
+    registerAudioUnlock,
+} from "{% static 'js/chess/index.js' %}";
+
+document.addEventListener("DOMContentLoaded", () => {
+    const SUBMIT_URL = "{% url 'solitaire_submit' %}";
+    const CSRF_TOKEN = "{{ csrf_token }}";
+    const USER_COLOR = "{{ user_color }}";
+    const USER_COLOR_LABEL = "{{ user_color_label }}";
+    const OPPONENT_COLOR_LABEL =
+        USER_COLOR === "w" ? "Negras" : "Blancas";
+
+    let currentPositionId = {{ position.id }};
+
+    configureSounds({
+        move: "{% static 'sounds/Move.mp3' %}",
+        capture: "{% static 'sounds/Capture.mp3' %}",
+        castle: "{% static 'sounds/Castle.mp3' %}",
+        check: "{% static 'sounds/Check.mp3' %}",
+        promote: "{% static 'sounds/Promote.mp3' %}",
+    });
+    registerAudioUnlock();
+
+    const statusEl = document.getElementById("status");
+    const resultBox = document.getElementById("result");
+    const resultPanel = document.getElementById("result-panel");
+    const layout = document.getElementById("puzzle-layout");
+    const finishBtn = document.getElementById("finish-btn");
+    const historyBody = document.getElementById("history-body");
+
+    const session = new SolitaireSession({
+        board: "#board",
+        fen: "{{ fen|escapejs }}",
+        userTurn: USER_COLOR,
+        statusEl: statusEl,
+        turnEl: document.getElementById("turn-indicator"),
+        promotionSelect: document.getElementById("promotion-select"),
+    });
+
+    /**
+     * Color del texto según la clasificación.
+     *
+     * @param {string} code
+     * @returns {string}
+     */
+    function classificationColor(code) {
+        if (code === "excellent" || code === "very_good" || code === "good") {
+            return "text-green";
+        }
+        if (code === "inaccuracy") {
+            return "text-warning";
+        }
+        if (code === "mistake" || code === "blunder") {
+            return "text-red";
+        }
+        return "text-muted";
+    }
+
+    /**
+     * Muestra el panel con la evaluación de la jugada.
+     *
+     * @param {object} result
+     */
+    function showResult(result) {
+        layout.classList.add("has-result");
+        resultBox.classList.remove("hidden");
+        statusEl.textContent = "";
+
+        const cplText =
+            result.cpl !== null ? ` (${result.cpl} cp)` : "";
+        let badge = "No recomendada por el motor";
+        if (result.is_historical) {
+            badge = "Coincide con la jugada del GM";
+        } else if (result.is_acceptable) {
+            badge = "Alternativa aceptable";
+        }
+
+        resultPanel.innerHTML = `
+            <h4 class="result-panel__title text-center ${classificationColor(result.classification)}">
+                ${result.classification_label}${cplText}
+            </h4>
+            <div class="result-panel__elo">
+                <div>Tu jugada: <strong>${result.user_move_san}</strong></div>
+                <div>Jugada histórica: <strong>${result.historical_move_san}</strong></div>
+                <div>Mejor de Stockfish: <strong>${result.best_move_san || "—"}</strong></div>
+                <div>${badge}</div>
+            </div>
+        `;
+    }
+
+    /**
+     * Añade una fila al historial.
+     *
+     * @param {number} ply
+     * @param {string} san
+     * @param {string} colorLabel
+     * @param {string} evalText
+     * @param {string|null} guessedSan
+     */
+    function addHistoryRow(ply, san, colorLabel, evalText, guessedSan) {
+        const empty = document.getElementById("history-empty");
+        if (empty) empty.remove();
+
+        const guess =
+            guessedSan && guessedSan !== san
+                ? ` <span class="muted">(tú: ${guessedSan})</span>`
+                : "";
+
+        const row = document.createElement("tr");
+        if (colorLabel === USER_COLOR_LABEL) {
+            row.classList.add("bg-solved");
+        }
+        row.innerHTML = `
+            <td>${ply}</td>
+            <td>${san}${guess}</td>
+            <td>${colorLabel}</td>
+            <td>${evalText || "—"}</td>
+        `;
+        historyBody.appendChild(row);
+    }
+
+    /**
+     * Refleja en el historial la jugada enviada y la respuesta del rival.
+     *
+     * @param {object} result
+     */
+    function appendHistory(result) {
+        const evalText =
+            result.classification_label +
+            (result.cpl !== null ? ` (${result.cpl} cp)` : "");
+        addHistoryRow(
+            result.ply,
+            result.historical_move_san,
+            USER_COLOR_LABEL,
+            evalText,
+            result.user_move_san,
+        );
+
+        (result.reveal || [])
+            .filter((move) => move.kind === "opponent")
+            .forEach((move) => {
+                addHistoryRow(
+                    move.ply,
+                    move.san,
+                    OPPONENT_COLOR_LABEL,
+                    "—",
+                    null,
+                );
+            });
+    }
+
+    /**
+     * Envía la jugada propuesta al servidor.
+     *
+     * @param {string} uci
+     */
+    function submitGuess(uci) {
+        statusEl.textContent = "Evaluando…";
+
+        fetch(SUBMIT_URL, {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                "X-CSRFToken": CSRF_TOKEN,
+            },
+            body: JSON.stringify({
+                position_id: currentPositionId,
+                move_uci: uci,
+            }),
+        })
+            .then((response) => response.json())
+            .then((data) => {
+                if (data.status !== "ok") {
+                    statusEl.textContent =
+                        data.message || "No se pudo evaluar la jugada";
+                    session.unlock();
+                    return;
+                }
+
+                const result = data.result;
+                showResult(result);
+                appendHistory(result);
+                session.applyReveal(
+                    result.reveal,
+                    result.next_fen,
+                    result.finished,
+                );
+
+                if (result.finished) {
+                    finishBtn.href = data.results_url;
+                    finishBtn.classList.remove("hidden");
+                } else {
+                    currentPositionId = result.next_position_id;
+                }
+            })
+            .catch(() => {
+                statusEl.textContent = "Error de red";
+                session.unlock();
+            });
+    }
+
+    session.on("guess", ({ uci }) => submitGuess(uci));
+
+    session.start();
+});
+</script>
+{% endblock %}

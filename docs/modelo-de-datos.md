@@ -146,6 +146,37 @@ Propiedades y métodos: `total_exercises`, `is_active`, `record_success`,
 `Document.delete()` borra también el archivo físico antes de eliminar el
 registro.
 
+## Chess Solitaire
+
+**`SolitaireSession`** — Sesión de entrenamiento sobre una partida histórica.
+La partida y sus análisis viven en `solitaire_games.sqlite3`; aquí solo se
+guarda la referencia y el estado.
+
+| Campo | Descripción |
+| --- | --- |
+| `user` | FK al usuario. |
+| `game_id` | ID de la partida en `solitaire_games.sqlite3`. |
+| `user_color` | `w` o `b`, color del ganador (o aleatorio en tablas). |
+| `status` | `active`, `completed` o `abandoned`. |
+| `current_ply` | Ply de la posición que toca jugar al usuario. |
+| `moves_made` | Jugadas enviadas por el usuario. |
+| `total_plies` | Total de plies de la partida (caché). |
+| `result` | Resultado resumido al finalizar. |
+| `started_at`, `finished_at` | Marcas de tiempo. |
+
+**`SolitaireAttempt`** — Intento individual dentro de una sesión.
+
+| Campo | Descripción |
+| --- | --- |
+| `session` | FK a `SolitaireSession`. |
+| `position_id` | ID de la posición en `solitaire_games.sqlite3`. |
+| `ply` | Ply del intento. |
+| `move_uci`, `move_san` | Jugada enviada. |
+| `cpl` | Pérdida de centipeones (null si no estaba registrada). |
+| `classification` | Código (`excellent`, `very_good`, `good`, `inaccuracy`, `mistake`, `blunder`, `unregistered`). |
+| `is_historical` | Coincide con la jugada del GM. |
+| `is_acceptable` | Está en el catálogo de jugadas aceptables. |
+
 ## Señales (`signals.py`)
 
 - **Nuevo usuario** → crea su `Elo` y un `ThemeElo` por cada tema existente.

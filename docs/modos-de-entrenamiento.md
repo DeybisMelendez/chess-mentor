@@ -1,6 +1,6 @@
 # Modos de entrenamiento
 
-La plataforma tiene cuatro modos de entrenamiento más una biblioteca de
+La plataforma tiene cinco modos de entrenamiento más una biblioteca de
 documentos. Todas las vistas de entrenamiento requieren sesión iniciada.
 
 ## 1. Ciclo semanal
@@ -108,6 +108,25 @@ Colección de PDFs con categorías y etiquetas.
   (`superuser_required`).
 - Gestión de categorías y etiquetas también para superusuarios.
 - Solo se aceptan archivos `.pdf`.
+
+## 6. Chess Solitaire
+
+Entrenamiento con **partidas modelo** de grandes maestros. El usuario juega
+con el color del ganador y propone jugadas que se comparan con el catálogo de
+alternativas de Stockfish y con la jugada histórica.
+
+- La partida y sus análisis viven en `solitaire_games.sqlite3`, preparada
+  offline con `prepare_solitaire_games` (ver [solitaire.md](./solitaire.md)).
+- El servidor **no ejecuta Stockfish**: valida con `python-chess` y consulta
+  las jugadas aceptables almacenadas.
+- La partida empieza en el ply 16 (8 jugadas completas). Si el usuario juega
+  negras, el rival (blancas) mueve primero hasta el ply 17.
+- El usuario **propone** una jugada; el servidor la clasifica (CPL) y luego se
+  revela la jugada histórica y la respuesta automática del rival.
+- Una jugada no registrada se muestra como "No recomendada por el motor", sin
+  afirmar que sea mala en términos absolutos.
+- No modifica el Elo global ni por tema. Tiene estadísticas propias (jugadas
+  aceptables, coincidencias con el GM, CPL medio y clasificaciones).
 
 ## Historial y progreso
 
