@@ -69,11 +69,14 @@
   --cm-board-dark: #4a5a70;
   --cm-board-highlight: rgba(217, 164, 65, 0.6);
 
-  /* Resaltado de jugadas sobre el tablero */
-  --cm-move-player: #ffc107;
-  --cm-move-opponent: #2196f3;
-  --cm-move-historical: #3fb950;
-  --cm-move-best: #a855f7;
+  /* Resaltado de jugadas sobre el tablero. Tonos claros y con matices bien
+     separados (ámbar, verde, azul y violeta) para contrastar tanto con las
+     casillas claras como con las oscuras y distinguir de un vistazo la jugada
+     del usuario, la histórica y la mejor del motor. */
+  --cm-move-player: #e6bd63;
+  --cm-move-opponent: #74bcf2;
+  --cm-move-historical: #73d98a;
+  --cm-move-best: #cdaaf0;
 
   /* Formas */
   --cm-radius-sm: 6px;
@@ -1042,6 +1045,12 @@ tbody tr:hover {
   margin-top: 0;
 }
 
+.filter-row input {
+  width: auto;
+  min-width: 160px;
+  margin-top: 0;
+}
+
 /* --------------------------------------------------------------------------
    12. Listas planas (sin viñetas) y filas de datos
    -------------------------------------------------------------------------- */
@@ -1694,6 +1703,69 @@ chess-board::part(board) {
   color: var(--cm-text-muted);
 }
 
+/* Barra de acciones superior de Chess Solitaire: abandonar, continuar y ver
+   resultados quedan arriba, junto al tablero, para no tener que bajar hasta
+   el panel de resultado (especialmente en movil). */
+.solitaire-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--cm-space-2);
+}
+
+/* Insignia de clasificación de una jugada. Cada modificador toma los tokens
+   semanticos del design system; el texto claro sobre fondo oscuro mantiene
+   el contraste. */
+.classification-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.15rem 0.55rem;
+  border: 1px solid var(--cm-border);
+  border-radius: var(--cm-radius-full);
+  background: var(--cm-surface-2);
+  color: var(--cm-text-soft);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.classification-badge__emoji {
+  font-size: 0.875rem;
+  line-height: 1;
+}
+
+.classification-badge--gold {
+  border-color: var(--cm-gold-border);
+  background: var(--cm-gold-soft);
+  color: var(--cm-gold-strong);
+}
+
+.classification-badge--success {
+  border-color: var(--cm-success-border);
+  background: var(--cm-success-soft);
+  color: var(--cm-success-strong);
+}
+
+.classification-badge--warning {
+  border-color: var(--cm-warning-border);
+  background: var(--cm-warning-soft);
+  color: var(--cm-warning-strong);
+}
+
+.classification-badge--danger {
+  border-color: var(--cm-danger-border);
+  background: var(--cm-danger-soft);
+  color: var(--cm-danger-strong);
+}
+
+.classification-badge--muted {
+  border-color: var(--cm-border);
+  background: var(--cm-surface-2);
+  color: var(--cm-text-muted);
+}
+
 /* Columna que envuelve al panel de resultado en Vision Rush: centra el
    resumen verticalmente dentro de la fila (que se estira a la altura del
    tablero). */
@@ -1909,6 +1981,13 @@ chess-board::part(board) {
   .row .btn,
   .row-wrap .btn {
     width: auto;
+  }
+
+  /* La barra de acciones de Solitaire apila sus botones a ancho completo:
+     "Continuar" queda arriba, grande y facil de pulsar. */
+  .solitaire-actions {
+    flex-direction: column;
+    align-items: stretch;
   }
 
   /* Las filas y listas de chips reparten el espacio sobrante entre sus

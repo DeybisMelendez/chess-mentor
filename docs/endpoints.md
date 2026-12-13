@@ -57,11 +57,17 @@ Las rutas de la app se definen en `chess_mentor/urls.py` y se incluyen desde
 | Método | Ruta | Vista |
 | --- | --- | --- |
 | GET | `/solitaire/` | `solitaire_start` |
+| GET | `/solitaire/games/` | `solitaire_games` |
 | POST | `/solitaire/new/` | `solitaire_new` |
 | GET | `/solitaire/puzzle/` | `solitaire_puzzle` |
 | POST | `/solitaire/submit/` | `solitaire_submit` |
 | POST | `/solitaire/abandon/` | `solitaire_abandon` |
 | GET | `/solitaire/results/<session_id>/` | `solitaire_results` |
+
+`/solitaire/games/` acepta los parámetros de búsqueda `q` (jugador, evento o
+apertura), `result`, `year`, `eco` y `page`. Cada partida se inicia con
+`POST /solitaire/new/` enviando `game_id`; si se omite, la partida es
+aleatoria. El color siempre se asigna automáticamente.
 
 ## Documentos
 
@@ -201,6 +207,7 @@ Respuesta:
     "cpl": 8,
     "is_historical": false,
     "is_acceptable": true,
+    "is_estimated": false,
     "user_move_san": "d4",
     "historical_move_san": "h3",
     "historical_move_uci": "h2h3",
@@ -212,6 +219,7 @@ Respuesta:
     "user_evaluation_text": "+0.08",
     "historical_evaluation_text": "-0.11",
     "best_evaluation_text": "+0.25",
+    "mate_note": null,
     "reveal": [
       { "ply": 16, "uci": "h2h3", "san": "h3", "kind": "player" },
       { "ply": 17, "uci": "c6b8", "san": "Nb8", "kind": "opponent" }
@@ -238,4 +246,6 @@ en el catálogo del motor (no implica que sea mala en términos absolutos).
 - `blitz_tactics_*.html`, `vision_rush_*.html`, `free_training_*.html`
 - `documents.html`, `document_upload.html`, `document_edit.html`,
   `categories.html`, `tags.html`
+- `solitaire_start.html`, `solitaire_games.html`, `solitaire_puzzle.html`,
+  `solitaire_results.html`
 - `chess/_board.html`, `chess/_board_scripts.html` (tablero reutilizable)

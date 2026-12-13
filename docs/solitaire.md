@@ -153,7 +153,7 @@ El comando muestra al terminar:
 | `--depth N` | `20` | Profundidad de análisis. |
 | `--multipv N` | `10` | Variantes MultiPV. |
 | `--time-limit S` | — | Tiempo máximo por posición (s). |
-| `--cpl-threshold N` | `30` | CPL máximo para considerar una jugada aceptable. |
+| `--cpl-threshold N` | `30` | CPL de referencia que se guarda en `analysis_runs` (ya no filtra: se almacenan todas las variantes de MultiPV). |
 | `--threads N` | `1` | Hilos de Stockfish. |
 | `--hash N` | `256` | Memoria hash en MB. |
 | `--force-reanalyze` | — | Reanaliza partidas ya importadas. |
@@ -181,15 +181,24 @@ los índices únicos de `(game_id, ply)` y `(position_id, move_uci)`.
 - Para tablas se analizan **ambos colores**, porque el color del usuario se
   asigna al azar en cada sesión.
 - Se guardan todas las posiciones desde el ply 16, incluso las del rival;
-  solo las del usuario llevan análisis y jugadas aceptables.
+  solo las del usuario llevan análisis y jugadas.
+- Se almacenan **todas las variantes que devuelve MultiPV** (10 por defecto) y,
+  si no está entre ellas, también la **jugada histórica**. Ya no se filtra por
+  CPL al guardar: la calidad se clasifica al entrenar. Al entrenar, una jugada
+  es "aceptable" si su CPL ≤ 30.
 
 ### CPL y mates
 
 - Todas las evaluaciones se normalizan a la perspectiva del bando que mueve.
 - `CPL = evaluación_mejor − evaluación_jugada` (nunca negativo).
 - Los mates se codifican como `±(100000 − distancia)` y no se convierten en
-  centipeones normales. Si la mejor línea es mate, las alternativas que no dan
-  mate se consideran mucho peores (no aceptables).
+  centipeones normales.
+- Si la mejor jugada daba un mate forzado y la tuya no, se muestra la nota
+  **"Te pierde un mate forzado"** (o **"Permite mate"** en el caso inverso) en
+  lugar de un CPL de 6 dígitos.
+- Una jugada **fuera del top-10** no tiene evaluación directa: su CPL se
+  estima como `CPL(peor analizada) + 25` y se clasifica igual (Error / Error
+  grave), mostrando la marca **"(estimado)"**.
 
 ## 10. Integración con Django
 
@@ -198,18 +207,32 @@ los índices únicos de `(game_id, ply)` y `(position_id, move_uci)`.
     y resultado.
   - `SolitaireAttempt`: sesión, posición, jugada, CPL, clasificación y
     coincidencia con la jugada histórica / catálogo.
-- Migración: `0030_solitairesession_solitaireattempt_and_more`.
+- Migraciones: `0030` (sesiones e intentos) y `0031` (evaluación de la
+  jugada del usuario).
 - Lógica: `chess_mentor/solitaire_service.py`.
 - Acceso a la base: `chess_mentor/solitaire_repository.py`.
 - Evaluación/clasificación: `chess_mentor/solitaire_evaluation.py`.
 - Análisis offline: `chess_mentor/solitaire_analysis.py`.
 - Vistas: `chess_mentor/solitaire_views.py`.
 
+### Elegir partida
+
+Desde `/solitaire/` hay dos formas de empezar:
+
+- **Comenzar nueva sesión** (`POST /solitaire/new/`): elige una partida al azar
+  (comportamiento original).
+- **Elegir una partida** (`GET /solitaire/games/`): lista paginada de la
+  biblioteca con filtros por jugador/evento/apertura (`q`), resultado, año y
+  ECO. Cada fila envía `POST /solitaire/new/` con `game_id`, y `start_session`
+  usa esa partida concreta. El color se sigue asignando automáticamente.
+
 ### Flujo de entrenamiento
 
-1. `start_session` elige una partida aleatoria y el color del ganador (o
-   aleatorio en tablas). La sesión empieza en el ply 16 (o 17 si el usuario
-   juega negras, tras la primera jugada del rival).
+1. `start_session` elige una partida (aleatoria por defecto, o la indicada con
+   `game_id`) y el color del ganador (o aleatorio en tablas). La sesión empieza
+   en el ply 16 (o 17 si el usuario juega negras, tras la primera jugada del
+   rival). El color siempre se asigna automáticamente, también al escoger una
+   partida concreta.
 2. El usuario arrastra una pieza y propone una jugada.
 3. El servidor valida que sea legal y que corresponda al turno y a la
    posición actual.
@@ -221,9 +244,9 @@ los índices únicos de `(game_id, ply)` y `(position_id, move_uci)`.
 | 11–25 | Muy buena |
 | 26–50 | Buena |
 | 51–100 | Imprecisión |
-| 101–200 | Error |
-| > 200 | Error grave |
-| no registrada | No recomendada por el motor |
+| 101–300 | Error |
+| > 300 | Error grave |
+| fuera del top-10 | CPL estimado (peor analizada + 25) → se clasifica igual, con marca "(estimado)" |
 
 5. Se muestra la comparación (jugada del usuario / histórica / mejor del
    motor) con la evaluación del motor de cada una, una explicación del
@@ -231,13 +254,19 @@ los índices únicos de `(game_id, ply)` y `(position_id, move_uci)`.
    incluida).
 6. El tablero **no avanza solo**: el usuario revisa la posición y pulsa
    "Continuar (jugada histórica: …)" para revelar la línea y pasar al
-   siguiente turno.
+   siguiente turno. El botón **Continuar** (y **Ver resultados** al terminar)
+   está en la barra superior `.solitaire-actions`, junto a **Abandonar**, para
+   que quede accesible sin bajar hasta el panel de resultado (sobre todo en
+   móvil). Al continuar se oculta y vacía el panel de la jugada anterior para
+   que no se mezcle con el nuevo turno.
 7. Se avanza hasta el siguiente turno del usuario o el final de la partida.
 
 El historial (en la partida y en los resultados) muestra, por cada ply, tu
 jugada, la histórica y la mejor del motor, cada una con su evaluación, más la
-clasificación y el CPL. Las evaluaciones se muestran desde la perspectiva del
-usuario (positivo = mejor para él).
+clasificación y el CPL. La clasificación se muestra como una insignia con
+emoji y color (verde, ámbar, rojo o gris según la calidad) para identificarla
+de un vistazo. Las evaluaciones se muestran desde la perspectiva del usuario
+(positivo = mejor para él).
 
 La página nunca revela jugadas futuras: solo expone los movimientos ya
 jugados y, tras cada envío, la jugada histórica inmediata y la respuesta del

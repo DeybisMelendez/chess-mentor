@@ -1,0 +1,152 @@
+{% extends "base.html" %}
+{% block title %}Chess Solitaire | Elegir partida{% endblock %}
+
+{% block content %}
+<article>
+    <header class="text-center">
+        <h3>Elegir partida</h3>
+        <p class="muted">
+            Selecciona una partida concreta de la biblioteca. El color se
+            asigna automáticamente (el del ganador, o al azar en tablas).
+        </p>
+    </header>
+
+    <p class="text-center mt-3">
+        <a href="{% url 'solitaire_start' %}" class="btn btn--ghost">
+            &larr; Volver a Chess Solitaire
+        </a>
+    </p>
+
+    {% if error %}
+    <p class="text-red text-center">{{ error }}</p>
+    {% endif %}
+
+    {% if not library_available %}
+    <div class="panel panel--pad-lg mt-5">
+        <p class="text-warning">
+            <strong>La biblioteca de partidas no está preparada.</strong>
+        </p>
+        <p>Genera la base de datos con:</p>
+        <pre class="mono text-sm">python manage.py prepare_solitaire_games --pgn morphy.pgn --stockfish /ruta/stockfish</pre>
+    </div>
+    {% else %}
+    <form method="get" class="filter-row mt-5">
+        <input
+            type="search"
+            name="q"
+            value="{{ filters.q }}"
+            placeholder="Jugador, evento o apertura"
+        />
+        <select name="result">
+            <option value="">Todos los resultados</option>
+            <option value="1-0" {% if filters.result == '1-0' %}selected{% endif %}>
+                Ganan blancas (1-0)
+            </option>
+            <option value="0-1" {% if filters.result == '0-1' %}selected{% endif %}>
+                Ganan negras (0-1)
+            </option>
+            <option value="1/2-1/2" {% if filters.result == '1/2-1/2' %}selected{% endif %}>
+                Tablas (1/2-1/2)
+            </option>
+        </select>
+        <input
+            type="number"
+            name="year"
+            value="{{ filters.year }}"
+            placeholder="Año"
+            min="1400"
+            max="2100"
+        />
+        <input
+            type="text"
+            name="eco"
+            value="{{ filters.eco }}"
+            placeholder="ECO (ej. C4)"
+        />
+        <button type="submit" class="btn btn--primary">Filtrar</button>
+        {% if filters.q or filters.result or filters.year or filters.eco %}
+        <a href="{% url 'solitaire_games' %}" class="btn btn--ghost">Limpiar</a>
+        {% endif %}
+    </form>
+
+    <p class="muted text-sm mt-3">
+        {{ total }} partida{{ total|pluralize:"s" }}
+        encontrada{{ total|pluralize:"s" }}.
+    </p>
+
+    {% if games %}
+    <div class="table-wrap mt-3">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>Blancas</th>
+                    <th>Negras</th>
+                    <th>Evento</th>
+                    <th>Año</th>
+                    <th>Resultado</th>
+                    <th>ECO</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for game in games %}
+                <tr>
+                    <td>{{ game.white_player }}</td>
+                    <td>{{ game.black_player }}</td>
+                    <td>{{ game.event }}</td>
+                    <td>{{ game.year|default:"—" }}</td>
+                    <td>{{ game.result }}</td>
+                    <td>{{ game.eco|default:"—" }}</td>
+                    <td>
+                        <form method="post" action="{% url 'solitaire_new' %}">
+                            {% csrf_token %}
+                            <input
+                                type="hidden"
+                                name="game_id"
+                                value="{{ game.id }}"
+                            />
+                            <button
+                                type="submit"
+                                class="btn btn--primary btn--sm"
+                            >
+                                Jugar
+                            </button>
+                        </form>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    {% if num_pages > 1 %}
+    <div class="row-center mt-5">
+        {% if has_previous %}
+        <a
+            href="?{% if query_base %}{{ query_base }}&{% endif %}page={{ page|add:'-1' }}"
+            class="btn btn--sm"
+        >
+            &larr; Anterior
+        </a>
+        {% endif %}
+        <span class="muted text-sm">
+            Página {{ page }} de {{ num_pages }}
+        </span>
+        {% if has_next %}
+        <a
+            href="?{% if query_base %}{{ query_base }}&{% endif %}page={{ page|add:'1' }}"
+            class="btn btn--sm"
+        >
+            Siguiente &rarr;
+        </a>
+        {% endif %}
+    </div>
+    {% endif %}
+    {% else %}
+    <p class="muted text-center mt-5">
+        No hay partidas que coincidan con los filtros.
+    </p>
+    {% endif %}
+    {% endif %}
+</article>
+{% endblock %}

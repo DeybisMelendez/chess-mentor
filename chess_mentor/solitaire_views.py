@@ -6,6 +6,8 @@ resto de modos de entrenamiento.
 """
 
 import json
+import math
+from urllib.parse import urlencode
 
 from django.contrib.auth.decorators import login_required
 from django.db import transaction
@@ -53,6 +55,87 @@ def _start_context(request, error=None):
     return context
 
 
+# Partidas por página en el selector de partidas.
+GAMES_PAGE_SIZE = 20
+
+
+def _games_context(request, error=None):
+    """Contexto de la página para elegir una partida concreta."""
+    db = SolitaireDB()
+    available = db.is_available()
+
+    context = {
+        "library_available": available,
+        "games": [],
+        "total": 0,
+        "page": 1,
+        "num_pages": 1,
+        "has_previous": False,
+        "has_next": False,
+        "filters": {"q": "", "result": "", "year": "", "eco": ""},
+        "query_base": "",
+        "error": error,
+    }
+
+    if not available:
+        return context
+
+    filters = {
+        "q": request.GET.get("q", "").strip(),
+        "result": request.GET.get("result", "").strip(),
+        "year": request.GET.get("year", "").strip(),
+        "eco": request.GET.get("eco", "").strip(),
+    }
+    year = int(filters["year"]) if filters["year"].isdigit() else None
+
+    try:
+        requested_page = max(1, int(request.GET.get("page", 1)))
+    except (TypeError, ValueError):
+        requested_page = 1
+
+    filter_kwargs = {
+        "search": filters["q"] or None,
+        "year": year,
+        "result": filters["result"] or None,
+        "eco": filters["eco"] or None,
+    }
+
+    games, total = db.list_games(
+        **filter_kwargs,
+        page=requested_page,
+        page_size=GAMES_PAGE_SIZE,
+    )
+
+    num_pages = max(1, math.ceil(total / GAMES_PAGE_SIZE))
+
+    # Si se pide una página fuera de rango, se recarga la última/primera.
+    if requested_page > num_pages:
+        requested_page = num_pages
+        games, total = db.list_games(
+            **filter_kwargs,
+            page=requested_page,
+            page_size=GAMES_PAGE_SIZE,
+        )
+
+    query_base = urlencode(
+        {key: value for key, value in filters.items() if value}
+    )
+
+    context.update(
+        {
+            "games": games,
+            "total": total,
+            "page": requested_page,
+            "num_pages": num_pages,
+            "has_previous": requested_page > 1,
+            "has_next": requested_page < num_pages,
+            "filters": filters,
+            "query_base": query_base,
+        }
+    )
+    return context
+
+
 @login_required
 def solitaire_start(request):
     """Página de inicio de Chess Solitaire."""
@@ -60,16 +143,43 @@ def solitaire_start(request):
 
 
 @login_required
+def solitaire_games(request):
+    """Listado de partidas para elegir una concreta."""
+    return render(request, "solitaire_games.html", _games_context(request))
+
+
+@login_required
 @require_POST
 def solitaire_new(request):
-    """Crea una nueva sesión (o retoma la activa)."""
+    """Crea una nueva sesión (aleatoria o de una partida concreta)."""
     existing = get_active_session(request.user)
     if existing:
         return redirect("solitaire_puzzle")
 
+    raw_game_id = request.POST.get("game_id")
+    game_id = None
+    if raw_game_id:
+        try:
+            game_id = int(raw_game_id)
+        except (TypeError, ValueError):
+            game_id = None
+            return render(
+                request,
+                "solitaire_games.html",
+                _games_context(
+                    request, error="La partida seleccionada no es válida."
+                ),
+            )
+
     try:
-        start_session(request.user)
+        start_session(request.user, game_id=game_id)
     except SolitaireUnavailable as exc:
+        if game_id is not None:
+            return render(
+                request,
+                "solitaire_games.html",
+                _games_context(request, error=str(exc)),
+            )
         return render(
             request,
             "solitaire_start.html",
@@ -187,13 +297,17 @@ def solitaire_results(request, session_id):
     rows = build_history(session, positions, attempts_by_ply)
 
     classification_rows = [
-        ("Excelente", stats["counts"]["excellent"]),
-        ("Muy buena", stats["counts"]["very_good"]),
-        ("Buena", stats["counts"]["good"]),
-        ("Imprecisión", stats["counts"]["inaccuracy"]),
-        ("Error", stats["counts"]["mistake"]),
-        ("Error grave", stats["counts"][BLUNDER_CODE]),
-        ("No recomendada", stats["counts"][UNREGISTERED_CODE]),
+        ("excellent", "Excelente", stats["counts"]["excellent"]),
+        ("very_good", "Muy buena", stats["counts"]["very_good"]),
+        ("good", "Buena", stats["counts"]["good"]),
+        ("inaccuracy", "Imprecisión", stats["counts"]["inaccuracy"]),
+        ("mistake", "Error", stats["counts"]["mistake"]),
+        (BLUNDER_CODE, "Error grave", stats["counts"][BLUNDER_CODE]),
+        (
+            UNREGISTERED_CODE,
+            "No recomendada",
+            stats["counts"][UNREGISTERED_CODE],
+        ),
     ]
 
     return render(

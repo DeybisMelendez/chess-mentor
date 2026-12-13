@@ -77,6 +77,8 @@ urlpatterns = [
     # Chess Solitaire
     path("solitaire/", solitaire_views.solitaire_start,
          name="solitaire_start"),
+    path("solitaire/games/", solitaire_views.solitaire_games,
+         name="solitaire_games"),
     path("solitaire/new/", solitaire_views.solitaire_new,
          name="solitaire_new"),
     path("solitaire/puzzle/", solitaire_views.solitaire_puzzle,

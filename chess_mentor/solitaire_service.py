@@ -14,11 +14,14 @@ from django.utils import timezone
 
 from .models import SolitaireAttempt, SolitaireSession
 from .solitaire_evaluation import (
+    ACCEPTABLE_CPL,
     BLUNDER_CODE,
     UNREGISTERED_CODE,
     classification_label,
     classify,
+    estimate_unregistered_cpl,
     format_evaluation,
+    mate_note,
 )
 from .solitaire_repository import SolitaireDB
 
@@ -62,12 +65,42 @@ def get_active_session(user):
     )
 
 
-def start_session(user, rng=random):
+def _create_session_from_game(user, game, db, rng=random):
     """
-    Crea una nueva sesión con una partida aleatoria.
+    Crea una sesión a partir de una partida concreta.
 
     Elige el color del ganador (o aleatorio en tablas) y deja la sesión en el
     primer ply del usuario (16 si juega blancas, 17 si juega negras).
+
+    Devuelve ``None`` si la partida no permite un estado inicial válido.
+    """
+    color = select_color(game["result"], rng)
+    start_ply = START_PLY if color == "w" else START_PLY + 1
+
+    if start_ply >= game["total_plies"]:
+        return None
+
+    position = db.get_position(game["id"], start_ply)
+    if position is None or position["side_to_move"] != color:
+        return None
+
+    return SolitaireSession.objects.create(
+        user=user,
+        game_id=game["id"],
+        user_color=color,
+        status=SolitaireSession.STATUS_ACTIVE,
+        current_ply=start_ply,
+        total_plies=game["total_plies"],
+    )
+
+
+def start_session(user, game_id=None, rng=random):
+    """
+    Crea una nueva sesión.
+
+    Si ``game_id`` se indica, entrena esa partida concreta; si no, elige una
+    partida al azar (comportamiento por defecto). En ambos casos el color se
+    asigna automáticamente con ``select_color``.
     """
     db = SolitaireDB()
     if not db.is_available():
@@ -76,29 +109,26 @@ def start_session(user, rng=random):
             "prepare_solitaire_games."
         )
 
+    if game_id is not None:
+        game = db.get_game(game_id)
+        if game is None:
+            raise SolitaireUnavailable("La partida seleccionada no existe.")
+
+        session = _create_session_from_game(user, game, db, rng)
+        if session is None:
+            raise SolitaireUnavailable(
+                "La partida seleccionada no es válida para entrenar."
+            )
+        return session
+
     for _ in range(MAX_START_ATTEMPTS):
         game = db.get_random_game()
         if not game:
             break
 
-        color = select_color(game["result"], rng)
-        start_ply = START_PLY if color == "w" else START_PLY + 1
-
-        if start_ply >= game["total_plies"]:
-            continue
-
-        position = db.get_position(game["id"], start_ply)
-        if position is None or position["side_to_move"] != color:
-            continue
-
-        return SolitaireSession.objects.create(
-            user=user,
-            game_id=game["id"],
-            user_color=color,
-            status=SolitaireSession.STATUS_ACTIVE,
-            current_ply=start_ply,
-            total_plies=game["total_plies"],
-        )
+        session = _create_session_from_game(user, game, db, rng)
+        if session is not None:
+            return session
 
     raise SolitaireUnavailable(
         "No hay partidas disponibles para iniciar una sesión."
@@ -163,12 +193,21 @@ def build_history(session, positions, attempts_by_ply):
         if attempt is not None:
             item["user_san"] = attempt.move_san
             item["user_eval"] = _eval_text(attempt.user_evaluation, 1)
+            item["classification"] = attempt.classification
             item["classification_label"] = classification_label(
                 attempt.classification
             )
             item["cpl"] = attempt.cpl
             item["is_historical"] = attempt.is_historical
             item["is_acceptable"] = attempt.is_acceptable
+            item["is_estimated"] = (
+                attempt.cpl is not None
+                and attempt.user_evaluation is None
+                and not attempt.is_historical
+            )
+            item["mate_note"] = mate_note(
+                row["evaluation_before"], attempt.user_evaluation
+            )
 
         history.append(item)
 
@@ -264,17 +303,35 @@ def process_guess(session, position_id, move_uci):
     }
 
     is_historical = move_uci == historical_uci
-    is_acceptable = move_uci in acceptable
+    is_estimated = False
 
-    if is_acceptable:
+    if move_uci in acceptable:
         cpl = acceptable[move_uci]["cpl"]
         user_evaluation = acceptable[move_uci]["evaluation"]
     elif is_historical:
         cpl = position["historical_cpl"]
         user_evaluation = position["historical_evaluation"]
     else:
-        cpl = None
-        user_evaluation = None
+        # Fuera del top-10: se estima a partir de la peor jugada analizada.
+        worst_cpl = max(
+            (
+                row["cpl"]
+                for row in acceptable.values()
+                if row["cpl"] is not None
+            ),
+            default=None,
+        )
+        estimated = estimate_unregistered_cpl(worst_cpl)
+        if estimated is None:
+            cpl = None
+            user_evaluation = None
+        else:
+            cpl = estimated
+            user_evaluation = None
+            is_estimated = True
+
+    # "Aceptable" = dentro del umbral de calidad (no solo estar en el top-10).
+    is_acceptable = cpl is not None and cpl <= ACCEPTABLE_CPL
 
     code, label = classify(cpl)
 
@@ -341,6 +398,7 @@ def process_guess(session, position_id, move_uci):
         "cpl": cpl,
         "is_historical": is_historical,
         "is_acceptable": is_acceptable,
+        "is_estimated": is_estimated,
         "user_move_san": move_san,
         "historical_move_san": position["historical_move_san"],
         "historical_move_uci": historical_uci,
@@ -355,6 +413,9 @@ def process_guess(session, position_id, move_uci):
         ),
         "best_evaluation_text": format_evaluation(
             position["evaluation_before"]
+        ),
+        "mate_note": mate_note(
+            position["evaluation_before"], user_evaluation
         ),
         "reveal": reveal,
         "finished": finished,

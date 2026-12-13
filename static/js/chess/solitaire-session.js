@@ -42,6 +42,48 @@ function hexToRgba(hex, alpha) {
   return `rgba(${r}, ${g}, ${b}, ${alpha})`;
 }
 
+/**
+ * Promedia una lista de colores hex y devuelve otro hex.
+ *
+ * Se usa para el relleno de las casillas donde coinciden varias jugadas.
+ *
+ * @param {string[]} colors
+ * @returns {string}
+ */
+function mixColor(colors) {
+  const parsed = colors
+    .map((color) => String(color || "").replace("#", "").trim())
+    .map((value) =>
+      value.length === 3
+        ? value
+            .split("")
+            .map((char) => char + char)
+            .join("")
+        : value,
+    )
+    .filter((value) => value.length === 6);
+
+  if (parsed.length === 0) {
+    return "#ffffff";
+  }
+
+  let r = 0;
+  let g = 0;
+  let b = 0;
+  for (const value of parsed) {
+    r += parseInt(value.slice(0, 2), 16);
+    g += parseInt(value.slice(2, 4), 16);
+    b += parseInt(value.slice(4, 6), 16);
+  }
+
+  const count = parsed.length;
+  const toHex = (channel) =>
+    Math.round(channel / count)
+      .toString(16)
+      .padStart(2, "0");
+  return `#${toHex(r)}${toHex(g)}${toHex(b)}`;
+}
+
 export class SolitaireSession {
   /**
    * @param {object} options
@@ -142,21 +184,66 @@ export class SolitaireSession {
         styles.getPropertyValue("--cm-move-best").trim() || "#a855f7",
     };
 
-    const rules = [];
+    // Agrupa los colores por casilla. Asi, cuando dos o tres jugadas
+    // comparten origen o destino, no se pisan: se dibujan anillos
+    // concentricos, uno por color.
+    const colorsBySquare = new Map();
     for (const marker of markers || []) {
       if (!marker || !marker.from || !marker.to) continue;
       const color = colors[marker.kind];
       if (!color) continue;
-      const fill = hexToRgba(color, 0.35);
-      rules.push(`
-        chess-board::part(${marker.from}),
-        chess-board::part(${marker.to}) {
-          box-shadow: inset 0 0 0 4px ${color}, inset 0 0 0 999px ${fill};
+      for (const square of [marker.from, marker.to]) {
+        if (!colorsBySquare.has(square)) {
+          colorsBySquare.set(square, []);
         }
-      `);
+        const squareColors = colorsBySquare.get(square);
+        if (!squareColors.includes(color)) {
+          squareColors.push(color);
+        }
+      }
+    }
+
+    const rules = [];
+    for (const [square, squareColors] of colorsBySquare) {
+      rules.push(this._squareRule(square, squareColors));
     }
 
     this._styleElement().textContent = rules.join("\n");
+  }
+
+  /**
+   * Regla CSS de una casilla.
+   *
+   * Con un solo color mantiene el resaltado clasico (anillo + relleno). Con
+   * varios colores dibuja anillos concentricos (uno por color) sobre un
+   * relleno mezclado, para que ninguno tape a otro.
+   *
+   * @param {string} square
+   * @param {string[]} squareColors
+   * @returns {string}
+   */
+  _squareRule(square, squareColors) {
+    if (squareColors.length === 1) {
+      const color = squareColors[0];
+      return `
+        chess-board::part(${square}) {
+          box-shadow: inset 0 0 0 4px ${color}, inset 0 0 0 999px ${hexToRgba(color, 0.2)};
+        }
+      `;
+    }
+
+    const rings = [];
+    squareColors.forEach((color, index) => {
+      rings.push(`inset 0 0 0 ${4 + index * 3}px ${color}`);
+    });
+    const fill = hexToRgba(mixColor(squareColors), 0.18);
+    rings.push(`inset 0 0 0 999px ${fill}`);
+
+    return `
+      chess-board::part(${square}) {
+        box-shadow: ${rings.join(", ")};
+      }
+    `;
   }
 
   /** Limpia las marcas del tablero. */

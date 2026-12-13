@@ -124,7 +124,11 @@ class Command(BaseCommand):
             "--cpl-threshold",
             type=int,
             default=30,
-            help="Umbral de CPL aceptable (por defecto 30).",
+            help=(
+                "CPL de referencia que se guarda en analysis_runs. Ya no "
+                "filtra el almacenamiento: se guardan todas las variantes "
+                "de MultiPV."
+            ),
         )
         parser.add_argument(
             "--threads",
@@ -272,7 +276,6 @@ class Command(BaseCommand):
                         analyzer,
                         game,
                         run_id,
-                        cpl_threshold,
                         force,
                         stats,
                     )
@@ -305,7 +308,7 @@ class Command(BaseCommand):
     # Procesamiento de una partida
     # ------------------------------------------------------------------
     def _process_game(
-        self, conn, analyzer, game, run_id, cpl_threshold, force, stats
+        self, conn, analyzer, game, run_id, force, stats
     ):
         headers = game.headers
         result = headers.get("Result", "").strip()
@@ -374,9 +377,7 @@ class Command(BaseCommand):
                 san = board.san(move)
 
                 if ply in analyzed_set:
-                    analysis = analyse_position(
-                        analyzer, board, move, cpl_threshold
-                    )
+                    analysis = analyse_position(analyzer, board, move)
                     position_id = self._insert_position(
                         conn,
                         game_id,

@@ -42,6 +42,19 @@ estilo vive en `static/style.css` (design system) y `static/drawer.css`
 - Solo se definen los pasos que se usan. Al añadir una utilidad nueva hay que
   actualizar los templates que la necesiten para no romper el ritmo visual.
 
+## Componentes de Chess Solitaire
+
+- `.solitaire-actions` es la barra superior del tablero de Chess Solitaire:
+  agrupa **Abandonar**, **Continuar** y **Ver resultados** arriba, para no
+  tener que bajar hasta el panel de resultado (sobre todo en móvil). En pantallas
+  de ≤480px los botones se apilan a ancho completo.
+- `.classification-badge` es la insignia de clasificación de una jugada
+  (emoji + etiqueta). Sus modificadores (`--gold`, `--success`, `--warning`,
+  `--danger`, `--muted`) usan los tokens semánticos del design system, con
+  texto claro sobre fondo oscuro para mantener el contraste. El mapeo
+  código → (emoji, clase) vive en `chess_mentor/templatetags/solitaire_tags.py`;
+  las filas que añade el JS usan un mapa paralelo.
+
 ## Tablero de ajedrez
 
 El tablero se implementa con **Chessboard Element** (`<chess-board>`, variante
@@ -58,7 +71,15 @@ de Chessboard.js con etiqueta HTML personalizada) y **ChessJS** para la lógica.
 - El resaltado de jugadas usa `--cm-move-player` (jugada del usuario),
   `--cm-move-opponent` (jugada del rival), `--cm-move-historical` (jugada del
   GM) y `--cm-move-best` (mejor de Stockfish). El JS lee esos valores con
-  `getComputedStyle` en lugar de escribir el hex a mano.
+  `getComputedStyle` en lugar de escribir el hex a mano. Los tonos son claros y
+  con matices bien separados (ámbar, verde, azul y violeta) para contrastar
+  tanto con las casillas claras como con las oscuras; el relleno es tenue para
+  no lavar el tablero.
+- Cuando dos o tres jugadas comparten casilla (por ejemplo, si la del usuario
+  coincide con la histórica), `SolitaireSession.showMarkers` agrupa los colores
+  por casilla y dibuja **anillos concéntricos**, uno por color, sobre un
+  relleno mezclado. Así ningún color pisa a otro; las casillas de una sola
+  jugada mantienen el anillo + relleno clásico.
 - En Chess Solitaire, tras proponer una jugada se marcan simultáneamente en el
   tablero la jugada del usuario, la histórica y la mejor del motor, con la
   leyenda `.marker-legend` debajo del panel.

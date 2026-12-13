@@ -22,8 +22,11 @@ from django.test import Client, TestCase, override_settings
 from .models import SolitaireAttempt, SolitaireSession
 from .solitaire_evaluation import (
     MATE_BASE,
+    UNREGISTERED_CPL_MARGIN,
     classify,
     compute_cpl,
+    estimate_unregistered_cpl,
+    mate_note,
     score_to_cp,
 )
 from .solitaire_repository import DB_FILENAME, SolitaireDB, create_schema
@@ -126,6 +129,11 @@ def build_white_win_db(path):
     conn.execute(
         "INSERT INTO acceptable_moves (position_id, move_uci, move_san, "
         "evaluation, cpl, pv) VALUES (?, ?, ?, ?, ?, ?)",
+        (pos16, "a2a4", "a4", -30, 60, ""),
+    )
+    conn.execute(
+        "INSERT INTO acceptable_moves (position_id, move_uci, move_san, "
+        "evaluation, cpl, pv) VALUES (?, ?, ?, ?, ?, ?)",
         (pos18, "d2d4", "d4", 30, 0, ""),
     )
     conn.execute(
@@ -153,9 +161,28 @@ class SolitaireEvaluationTests(TestCase):
         self.assertEqual(classify(51)[0], "inaccuracy")
         self.assertEqual(classify(100)[0], "inaccuracy")
         self.assertEqual(classify(101)[0], "mistake")
-        self.assertEqual(classify(200)[0], "mistake")
-        self.assertEqual(classify(201)[0], "blunder")
+        self.assertEqual(classify(300)[0], "mistake")
+        self.assertEqual(classify(301)[0], "blunder")
         self.assertEqual(classify(None)[0], "unregistered")
+
+    def test_mate_note(self):
+        # La mejor era mate y la jugada no da mate.
+        self.assertEqual(
+            mate_note(99997, 150), "Te pierde un mate forzado"
+        )
+        # La mejor evitaba el mate y la jugada lo permite.
+        self.assertEqual(mate_note(150, -99997), "Permite mate")
+        # Ambas son mate: no hay nota.
+        self.assertIsNone(mate_note(99997, 99995))
+        # Sin datos: no hay nota.
+        self.assertIsNone(mate_note(None, 100))
+
+    def test_estimate_unregistered_cpl(self):
+        self.assertEqual(
+            estimate_unregistered_cpl(100),
+            100 + UNREGISTERED_CPL_MARGIN,
+        )
+        self.assertIsNone(estimate_unregistered_cpl(None))
 
     def test_score_to_cp_white_perspective(self):
         score = chess.engine.PovScore(chess.engine.Cp(50), chess.WHITE)
@@ -178,6 +205,54 @@ class SolitaireEvaluationTests(TestCase):
             score_to_cp(mate_for_white.pov(chess.BLACK)),
             -(MATE_BASE - 3),
         )
+
+
+class FakeLinesAnalyzer:
+    """Analizador falso que devuelve tres líneas de MultiPV."""
+
+    def analyse(self, board):
+        moves = list(board.legal_moves)[:3]
+        lines = [
+            {
+                "move": moves[0],
+                "cp": 100,
+                "cpl": 0,
+                "pv": [moves[0]],
+                "depth": 10,
+            },
+            {
+                "move": moves[1],
+                "cp": 60,
+                "cpl": 40,
+                "pv": [moves[1]],
+                "depth": 10,
+            },
+            {
+                "move": moves[2],
+                "cp": -100,
+                "cpl": 200,
+                "pv": [moves[2]],
+                "depth": 10,
+            },
+        ]
+        return {"lines": lines, "best": lines[0], "depth": 10}
+
+    def analyse_move(self, board, move):
+        return {"move": move, "cp": 0, "pv": [move], "depth": 10}
+
+
+class SolitaireAnalysisTests(TestCase):
+    def test_analyse_position_stores_all_lines_and_historical(self):
+        from .solitaire_analysis import analyse_position
+
+        board = chess.Board()
+        historical = list(board.legal_moves)[-1]
+        result = analyse_position(FakeLinesAnalyzer(), board, historical)
+
+        # 3 líneas de MultiPV + la histórica (que no estaba entre ellas).
+        self.assertEqual(len(result["acceptable"]), 4)
+        cpls = sorted(item["cpl"] for item in result["acceptable"])
+        self.assertEqual(cpls, [0, 40, 100, 200])
 
 
 class SolitaireRepositoryTests(TestCase):
@@ -209,7 +284,7 @@ class SolitaireRepositoryTests(TestCase):
         self.assertEqual(position["historical_move_uci"], "h2h3")
 
         acceptable = db.get_acceptable_moves(position["id"])
-        self.assertEqual(len(acceptable), 2)
+        self.assertEqual(len(acceptable), 3)
 
     def test_played_positions_range(self):
         db = SolitaireDB(self.db_path)
@@ -278,14 +353,27 @@ class SolitaireServiceTests(TestCase):
         self.assertTrue(result["is_acceptable"])
         self.assertEqual(result["cpl"], 0)
 
-    def test_process_guess_unregistered(self):
+    def test_process_guess_estimated(self):
+        # a2a3 está fuera del catálogo: se estima a partir de la peor
+        # jugada analizada (a2a4, CPL 60) + el margen (25) = 85.
         session = start_session(self.user)
         position_id = build_page_context(session)["position"]["id"]
         result = process_guess(session, position_id, "a2a3")
         self.assertFalse(result["is_acceptable"])
         self.assertFalse(result["is_historical"])
-        self.assertIsNone(result["cpl"])
-        self.assertEqual(result["classification"], "unregistered")
+        self.assertTrue(result["is_estimated"])
+        self.assertEqual(result["cpl"], 60 + UNREGISTERED_CPL_MARGIN)
+        self.assertEqual(result["classification"], "inaccuracy")
+
+    def test_catalog_move_above_threshold_not_acceptable(self):
+        # a2a4 está en el catálogo (top-10) pero con CPL 60: recibe
+        # clasificación real, pero no cuenta como "aceptable".
+        session = start_session(self.user)
+        position_id = build_page_context(session)["position"]["id"]
+        result = process_guess(session, position_id, "a2a4")
+        self.assertFalse(result["is_acceptable"])
+        self.assertEqual(result["cpl"], 60)
+        self.assertEqual(result["classification"], "inaccuracy")
 
     def test_process_guess_illegal(self):
         session = start_session(self.user)
@@ -341,7 +429,7 @@ class FakeAnalyzer:
         pass
 
 
-def fake_analyse_position(analyzer, board, historical_move, cpl_threshold):
+def fake_analyse_position(analyzer, board, historical_move):
     san = board.san(historical_move)
     return {
         "best_move": historical_move,
@@ -499,7 +587,7 @@ class PrepareSolitaireCommandTests(TestCase):
     def test_historical_move_preserved_even_if_not_acceptable(self):
         module = "chess_mentor.management.commands.prepare_solitaire_games"
 
-        def analyse_without_acceptable(analyzer, board, move, threshold):
+        def analyse_without_acceptable(analyzer, board, move):
             san = board.san(move)
             return {
                 "best_move": move,

@@ -213,6 +213,72 @@ class SolitaireDB:
         )
         return dict(row) if row else None
 
+    def _games_filter(self, search=None, year=None, result=None, eco=None):
+        """
+        Construye la cláusula WHERE y los parámetros para filtrar partidas.
+
+        Los nombres de columna son fijos (no vienen del usuario), así que la
+        interpolación es segura; los valores viajan siempre parametrizados.
+        """
+        clauses = []
+        params = []
+
+        if search:
+            like = f"%{search}%"
+            clauses.append(
+                "(white_player LIKE ? OR black_player LIKE ? OR event LIKE ? "
+                "OR opening LIKE ?)"
+            )
+            params.extend([like, like, like, like])
+        if year:
+            clauses.append("year = ?")
+            params.append(year)
+        if result:
+            clauses.append("result = ?")
+            params.append(result)
+        if eco:
+            clauses.append("eco LIKE ?")
+            params.append(f"{eco}%")
+
+        where_sql = ("WHERE " + " AND ".join(clauses)) if clauses else ""
+        return where_sql, params
+
+    def list_games(
+        self,
+        search=None,
+        year=None,
+        result=None,
+        eco=None,
+        page=1,
+        page_size=20,
+    ):
+        """
+        Lista partidas con filtros y paginación.
+
+        Devuelve ``(games, total)`` donde ``total`` es el número de partidas
+        que coinciden con los filtros (sin paginar).
+        """
+        where_sql, params = self._games_filter(search, year, result, eco)
+
+        count_row = self._fetchone(
+            f"SELECT COUNT(*) AS total FROM games {where_sql}",
+            tuple(params),
+        )
+        total = count_row["total"] if count_row else 0
+
+        page = max(1, int(page))
+        offset = (page - 1) * page_size
+        columns = (
+            "id, white_player, black_player, event, date, year, round, "
+            "result, eco, opening, total_plies"
+        )
+        rows = self._fetchall(
+            f"SELECT {columns} FROM games {where_sql} "
+            "ORDER BY year DESC, id ASC LIMIT ? OFFSET ?",
+            tuple(params) + (page_size, offset),
+        )
+        return [dict(row) for row in rows], total
+
     # ------------------------------------------------------------------
     # Posiciones y jugadas aceptables
     # ------------------------------------------------------------------

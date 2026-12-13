@@ -28,8 +28,18 @@ CLASSIFICATION_THRESHOLDS = (
     (25, "very_good", "Muy buena"),
     (50, "good", "Buena"),
     (100, "inaccuracy", "Imprecisión"),
-    (200, "mistake", "Error"),
+    (300, "mistake", "Error"),
 )
+
+# CPL máximo para considerar una jugada "aceptable" al entrenar. Es
+# independiente del almacenamiento: se guardan todas las variantes de
+# MultiPV, pero solo las de CPL <= este valor cuentan como aceptables.
+ACCEPTABLE_CPL = 30
+
+# Margen (cp) que se suma al CPL de la peor jugada analizada para estimar el
+# CPL de una jugada que quedó fuera del top-10 del motor. Es una aproximación
+# conservadora: la jugada es al menos tan mala como la peor analizada.
+UNREGISTERED_CPL_MARGIN = 25
 
 # Clasificación por defecto cuando no hay CPL disponibles (jugada no
 # registrada en el catálogo de jugadas aceptables).
@@ -138,3 +148,49 @@ def format_evaluation(cp):
     if value == 0:
         return "0.00"
     return f"{value:+.2f}"
+
+
+def estimate_unregistered_cpl(worst_cpl, margin=UNREGISTERED_CPL_MARGIN):
+    """
+    Estima el CPL de una jugada que quedó fuera del top-10 del motor.
+
+    Parte del CPL de la peor jugada analizada (cota inferior) y suma un
+    margen pequeño. Devuelve ``None`` si no hay referencia.
+
+    :param worst_cpl: CPL de la peor jugada analizada, o ``None``.
+    :param margin: Centipeones a sumar.
+    :return: ``int`` o ``None``.
+    """
+    if worst_cpl is None:
+        return None
+    return int(worst_cpl) + int(margin)
+
+
+def mate_note(best_cp, move_cp):
+    """
+    Nota cuando la pérdida se debe a un mate forzado.
+
+    Devuelve:
+    - "Te pierde un mate forzado": la mejor jugada daba mate y la tuya no.
+    - "Permite mate": la mejor evitaba el mate y la tuya lo permite.
+    - ``None`` en el resto de casos.
+
+    :param best_cp: Evaluación de la mejor jugada (perspectiva del jugador).
+    :param move_cp: Evaluación de la jugada realizada.
+    :return: ``str`` o ``None``.
+    """
+    if best_cp is None or move_cp is None:
+        return None
+
+    best_is_mate_for = best_cp >= MATE_DISPLAY_THRESHOLD
+    move_is_mate_for = move_cp >= MATE_DISPLAY_THRESHOLD
+    best_is_mated = best_cp <= -MATE_DISPLAY_THRESHOLD
+    move_is_mated = move_cp <= -MATE_DISPLAY_THRESHOLD
+
+    if best_is_mate_for and not move_is_mate_for:
+        return "Te pierde un mate forzado"
+
+    if move_is_mated and not best_is_mated:
+        return "Permite mate"
+
+    return None

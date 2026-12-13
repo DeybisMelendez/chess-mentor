@@ -48,12 +48,23 @@
         </form>
     </div>
     {% else %}
-    <form method="post" action="{% url 'solitaire_new' %}" class="text-center mt-5">
-        {% csrf_token %}
-        <button type="submit" class="btn btn--primary btn--lg">
-            Comenzar nueva sesión
-        </button>
-    </form>
+    <div class="text-center mt-5">
+        <form method="post" action="{% url 'solitaire_new' %}">
+            {% csrf_token %}
+            <button type="submit" class="btn btn--primary btn--lg">
+                Comenzar nueva sesión
+            </button>
+        </form>
+        <p class="mt-3">
+            <a href="{% url 'solitaire_games' %}" class="btn btn--outline">
+                Elegir una partida
+            </a>
+        </p>
+        <p class="muted text-sm mt-3">
+            "Comenzar nueva sesión" elige una partida al azar. Usa "Elegir una
+            partida" para escoger una concreta de la biblioteca.
+        </p>
+    </div>
     {% endif %}
 
     {% if recent_sessions %}

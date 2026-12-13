@@ -193,15 +193,16 @@ class StockfishAnalyzer:
         }
 
 
-def analyse_position(analyzer, board, historical_move, cpl_threshold):
+def analyse_position(analyzer, board, historical_move):
     """
     Analiza la posición anterior al movimiento histórico.
 
-    Devuelve un diccionario con la mejor jugada, la evaluación del movimiento
-    histórico y el catálogo de jugadas aceptables (CPL <= umbral).
+    Guarda TODAS las variantes que devuelve MultiPV (hasta las configuradas)
+    y, si no está entre ellas, también el movimiento histórico. No se filtra
+    por CPL: la calidad se clasifica al entrenar.
 
-    El movimiento histórico se conserva SIEMPRE, aunque su CPL supere el
-    umbral; simplemente no formará parte del catálogo de aceptables.
+    Devuelve la mejor jugada, la evaluación del movimiento histórico y la
+    lista de jugadas almacenadas.
     """
     result = analyzer.analyse(board)
     lines = result["lines"]
@@ -224,20 +225,11 @@ def analyse_position(analyzer, board, historical_move, cpl_threshold):
 
     historical_cpl = compute_cpl(best_cp, historical_line["cp"])
 
-    # --- Catálogo de jugadas aceptables ---
-    acceptable = []
-    seen_moves = set()
-    for line in lines:
-        if line["cpl"] <= cpl_threshold:
-            acceptable.append(line)
-            seen_moves.add(line["move"])
-
-    # El histórico puede ser aceptable sin estar en MultiPV.
-    if (
-        historical_move not in seen_moves
-        and historical_cpl <= cpl_threshold
-    ):
-        acceptable.append(
+    # --- Catálogo: todas las variantes de MultiPV + la histórica si falta ---
+    stored = list(lines)
+    stored_moves = {line["move"] for line in stored}
+    if historical_move not in stored_moves:
+        stored.append(
             {
                 "move": historical_move,
                 "cp": historical_line["cp"],
@@ -274,7 +266,7 @@ def analyse_position(analyzer, board, historical_move, cpl_threshold):
                 "cpl": item["cpl"],
                 "pv_san": _pv_san(item["pv"]),
             }
-            for item in acceptable
+            for item in stored
         ],
         "best_san": _move_san(best["move"]),
         "historical_san": _move_san(historical_move),

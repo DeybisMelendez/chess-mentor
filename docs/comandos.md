@@ -49,12 +49,30 @@ python manage.py prepare_solitaire_games \
 
 Opciones principales: `--pgn`, `--stockfish`, `--db`, `--depth`, `--multipv`,
 `--time-limit`, `--cpl-threshold`, `--threads`, `--hash`, `--force-reanalyze`
-y `--limit`. El comando valida el motor por UCI, es incremental (omite
-duplicados por firma) y registra cada proceso en `analysis_runs`.
+y `--limit`. Se almacenan todas las variantes de MultiPV más la jugada
+histórica; `--cpl-threshold` ya no filtra el almacenamiento (solo queda
+registrado en `analysis_runs`). El comando valida el motor por UCI, es
+incremental (omite duplicados por firma) y registra cada proceso en
+`analysis_runs`.
 
 Ver [solitaire.md](./solitaire.md) para el detalle completo.
 
 ## Scripts de la raíz
+
+### `run.sh`
+
+Arranca el servidor de desarrollo. Activa el entorno virtual `.env/` si existe,
+comprueba que Django está disponible, avisa si falta `.secret` y ejecuta
+`python manage.py runserver`.
+
+```bash
+./run.sh                 # http://127.0.0.1:8000/
+./run.sh 0.0.0.0:8080    # host y puerto personalizados
+./run.sh --noreload      # argumentos extra para runserver
+PORT=8001 ./run.sh       # puerto por variable de entorno
+```
+
+Variables soportadas: `HOST` y `PORT` (por defecto `127.0.0.1` y `8000`).
 
 ### `import_lichess_puzzles.py`
 
@@ -99,7 +117,7 @@ python manage.py createsuperuser
 python import_lichess_puzzles.py
 python manage.py sync_themes
 python manage.py ensure_theme_elos
-python manage.py runserver
+./run.sh
 ```
 
 Ver [instalacion.md](./instalacion.md) para el detalle del entorno y las

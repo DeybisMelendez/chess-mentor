@@ -2,6 +2,7 @@
 {% block title %}Chess Solitaire | Resultados{% endblock %}
 
 {% block content %}
+{% load solitaire_tags %}
 <article>
     <header class="text-center">
         <h3>
@@ -53,9 +54,14 @@
                     </tr>
                 </thead>
                 <tbody>
-                    {% for label, count in classification_rows %}
+                    {% for code, label, count in classification_rows %}
                     <tr>
-                        <td>{{ label }}</td>
+                        <td>
+                            <span class="classification-badge {{ code|classification_class }}">
+                                <span class="classification-badge__emoji" aria-hidden="true">{{ code|classification_emoji }}</span>
+                                {{ label }}
+                            </span>
+                        </td>
                         <td>{{ count }}</td>
                     </tr>
                     {% endfor %}
@@ -79,7 +85,7 @@
                         <th>Color</th>
                         <th>Tu jugada</th>
                         <th>Histórica</th>
-                        <th>Mejor del motor</th>
+                        <th>Mejor jugada</th>
                         <th>Clasificación</th>
                     </tr>
                 </thead>
@@ -107,7 +113,11 @@
                         </td>
                         <td>
                             {% if row.by_user and row.classification_label %}
-                                {{ row.classification_label }}{% if row.cpl is not None %} ({{ row.cpl }} cp){% endif %}
+                                <span class="classification-badge {{ row.classification|classification_class }}">
+                                    <span class="classification-badge__emoji" aria-hidden="true">{{ row.classification|classification_emoji }}</span>
+                                    {{ row.classification_label }}
+                                </span>
+                                {% if row.mate_note %}<span class="muted text-sm">— {{ row.mate_note }}</span>{% elif row.is_estimated %}<span class="muted text-sm">(estimado) ≈ {{ row.cpl }} cp</span>{% elif row.cpl is not None %}<span class="muted text-sm">({{ row.cpl }} cp)</span>{% endif %}
                             {% else %}—{% endif %}
                         </td>
                     </tr>
@@ -129,6 +139,9 @@
             <button type="submit" class="btn btn--primary">Nueva sesión</button>
         </form>
         <p class="mt-3">
+            <a href="{% url 'solitaire_games' %}" class="btn btn--outline">
+                Elegir una partida
+            </a>
             <a href="{% url 'solitaire_start' %}" class="btn btn--outline">Volver</a>
         </p>
     </div>

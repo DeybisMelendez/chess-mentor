@@ -31,7 +31,7 @@ python import_lichess_puzzles.py
 python manage.py sync_themes
 python manage.py ensure_theme_elos
 
-python manage.py runserver
+./run.sh
 ```
 
 ## Documentación

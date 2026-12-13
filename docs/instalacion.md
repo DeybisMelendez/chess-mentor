@@ -87,12 +87,29 @@ python manage.py ensure_theme_elos
 
 ## 6. Ejecutar el servidor
 
+La forma más cómoda es el script `run.sh` de la raíz, que activa el entorno
+virtual (`.env/`), comprueba que Django está instalado y arranca el servidor:
+
 ```bash
-python manage.py runserver
+./run.sh
 ```
 
 Abre `http://127.0.0.1:8000/`, inicia sesión y comienza a entrenar. El panel de
 administración está en `/admin/`.
+
+El script acepta host/puerto y argumentos extra para `runserver`:
+
+```bash
+./run.sh 0.0.0.0:8080    # accesible desde la red local
+./run.sh --noreload      # sin recarga automática
+PORT=8001 ./run.sh       # puerto por variable de entorno
+```
+
+También se puede arrancar a mano:
+
+```bash
+python manage.py runserver
+```
 
 ## Notas de entorno
 

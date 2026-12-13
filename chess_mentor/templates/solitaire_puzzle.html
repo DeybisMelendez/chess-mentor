@@ -4,6 +4,7 @@
 {% block content %}
 {% load static %}
 {% load static_version %}
+{% load solitaire_tags %}
 
 {% include "chess/_board_scripts.html" %}
 
@@ -18,11 +19,25 @@
         <p id="move-info">Jugada {{ move_number }} · Ply {{ ply }}</p>
     </header>
 
-    <div class="text-center mb-3">
+    <div class="solitaire-actions mb-3">
         <form method="post" action="{% url 'solitaire_abandon' %}">
             {% csrf_token %}
             <button type="submit" class="btn btn--outline">Abandonar</button>
         </form>
+        <button
+            id="continue-btn"
+            type="button"
+            class="btn btn--primary hidden"
+        >
+            Continuar
+        </button>
+        <a
+            id="finish-btn"
+            href="{% url 'solitaire_results' session.id %}"
+            class="btn btn--primary hidden"
+        >
+            Ver resultados
+        </a>
     </div>
 
     <p id="status" class="text-center"></p>
@@ -32,23 +47,6 @@
 
         <div id="result" class="hidden">
             <div id="result-panel" class="result-panel"></div>
-
-            <div class="text-center mt-3">
-                <button
-                    id="continue-btn"
-                    type="button"
-                    class="btn btn--primary hidden"
-                >
-                    Continuar
-                </button>
-                <a
-                    id="finish-btn"
-                    href="{% url 'solitaire_results' session.id %}"
-                    class="btn btn--primary hidden"
-                >
-                    Ver resultados
-                </a>
-            </div>
         </div>
     </div>
 
@@ -65,7 +63,7 @@
                         <th>Color</th>
                         <th>Tu jugada</th>
                         <th>Histórica</th>
-                        <th>Mejor del motor</th>
+                        <th>Mejor jugada</th>
                         <th>Clasificación</th>
                     </tr>
                 </thead>
@@ -92,7 +90,11 @@
                         </td>
                         <td>
                             {% if item.by_user and item.classification_label %}
-                                {{ item.classification_label }}{% if item.cpl != None %} ({{ item.cpl }} cp){% endif %}
+                                <span class="classification-badge {{ item.classification|classification_class }}">
+                                    <span class="classification-badge__emoji" aria-hidden="true">{{ item.classification|classification_emoji }}</span>
+                                    {{ item.classification_label }}
+                                </span>
+                                {% if item.mate_note %}<span class="muted text-sm">— {{ item.mate_note }}</span>{% elif item.is_estimated %}<span class="muted text-sm">(estimado) ≈ {{ item.cpl }} cp</span>{% elif item.cpl != None %}<span class="muted text-sm">({{ item.cpl }} cp)</span>{% endif %}
                             {% else %}—{% endif %}
                         </td>
                     </tr>
@@ -172,10 +174,77 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     /**
+     * Frase corta según la clasificación de la jugada.
+     *
+     * @param {object} result
+     * @returns {string}
+     */
+    function classificationSummary(result) {
+        const summaries = {
+            excellent: "La mejor jugada.",
+            very_good: "Muy cerca de la mejor.",
+            good: "Una jugada correcta.",
+            inaccuracy: "Pierde algo de fuerza.",
+            mistake: "Cede ventaja.",
+            blunder: "Cede mucha ventaja.",
+        };
+        return (
+            summaries[result.classification] ||
+            "No se pudo evaluar esta jugada."
+        );
+    }
+
+    /**
+     * Resumen del resultado: la jugada histórica tiene prioridad.
+     *
+     * @param {object} result
+     * @returns {string}
+     */
+    function buildSummary(result) {
+        if (result.is_historical) {
+            const matchedBest =
+                result.historical_move_uci &&
+                result.best_move_uci &&
+                result.historical_move_uci === result.best_move_uci;
+
+            if (matchedBest) {
+                return "Coincidiste con la jugada histórica: era la mejor jugada.";
+            }
+            if (result.is_acceptable) {
+                return "Coincidiste con la jugada histórica del gran maestro.";
+            }
+            return "Coincidiste con la jugada histórica, aunque no era de las mejores.";
+        }
+
+        return classificationSummary(result);
+    }
+
+    /**
+     * Línea con la magnitud de la pérdida, en peones.
+     *
+     * Solo se muestra cuando la jugada es imprecisa o peor. Si hubo mate, se
+     * usa la nota del mate.
+     *
+     * @param {object} result
+     * @returns {string}
+     */
+    function lossText(result) {
+        if (result.mate_note) {
+            return `${result.mate_note}.`;
+        }
+        if (result.cpl === null || result.cpl <= 50) {
+            return "";
+        }
+        const pawns = (result.cpl / 100).toFixed(1).replace(".", ",");
+        const suffix = result.is_estimated ? " (estimado)" : "";
+        return `Pierde ≈ ${pawns} peones${suffix}.`;
+    }
+
+    /**
      * Muestra el panel con la evaluación de la jugada.
      *
      * Incluye la comparación de las tres jugadas con sus evaluaciones y una
-     * explicación del resultado.
+     * explicación corta del resultado.
      *
      * @param {object} result
      */
@@ -184,27 +253,15 @@ document.addEventListener("DOMContentLoaded", () => {
         resultBox.classList.remove("hidden");
         statusEl.textContent = "";
 
-        const cplText =
-            result.cpl !== null ? `${result.cpl} cp` : "no disponible";
-
-        let summary = "";
-        if (result.is_historical && result.is_acceptable) {
-            summary =
-                "Coincidiste con la jugada histórica y además es la mejor del motor.";
-        } else if (result.is_historical) {
-            summary =
-                "Coincidiste con la jugada histórica del gran maestro.";
-        } else if (result.is_acceptable) {
-            summary =
-                "Alternativa aceptable: no es la histórica, pero está dentro del umbral de calidad.";
-        } else {
-            summary =
-                "Tu jugada no está en el catálogo de jugadas aceptables del motor para esta posición.";
-        }
+        const labelText = result.is_estimated
+            ? `${result.classification_label} (estimado)`
+            : result.classification_label;
+        const summary = buildSummary(result);
+        const loss = lossText(result);
 
         resultPanel.innerHTML = `
             <h4 class="result-panel__title text-center ${classificationColor(result.classification)}">
-                ${result.classification_label}
+                ${labelText}
             </h4>
             <p class="text-center muted text-sm">${summary}</p>
 
@@ -220,14 +277,15 @@ document.addEventListener("DOMContentLoaded", () => {
                     <span class="comparison__eval">${result.historical_evaluation_text || "—"}</span>
                 </div>
                 <div class="comparison__row">
-                    <span class="comparison__label">Mejor del motor</span>
+                    <span class="comparison__label">Mejor jugada</span>
                     <span class="comparison__move">${result.best_move_san || "—"}</span>
                     <span class="comparison__eval">${result.best_evaluation_text || "—"}</span>
                 </div>
             </div>
 
+            ${loss ? `<p class="text-center muted text-sm">${loss}</p>` : ""}
+
             <p class="text-sm muted">
-                Pérdida de centipeones (CPL): <strong>${cplText}</strong>.
                 Las evaluaciones son desde tu perspectiva (positivo = mejor
                 para ti).
             </p>
@@ -243,7 +301,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 </span>
                 <span class="marker-legend__item">
                     <span class="marker-legend__dot marker-legend__dot--best"></span>
-                    Mejor del motor
+                    Mejor jugada
                 </span>
             </div>
         `;
@@ -261,7 +319,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     /**
-     * Marca en el tablero tu jugada, la histórica y la mejor del motor.
+     * Marca en el tablero tu jugada, la histórica y la mejor jugada.
      *
      * @param {object} result
      * @param {string} userFrom
@@ -299,6 +357,64 @@ document.addEventListener("DOMContentLoaded", () => {
         return `<strong>${san}</strong> <span class="muted text-sm">${evalText || ""}</span>`;
     }
 
+    /** Clases y emojis de las insignias de clasificación. */
+    const CLASSIFICATION_BADGES = {
+        excellent: { emoji: "⭐", className: "classification-badge--gold" },
+        very_good: { emoji: "✨", className: "classification-badge--success" },
+        good: { emoji: "✅", className: "classification-badge--success" },
+        inaccuracy: { emoji: "⚠️", className: "classification-badge--warning" },
+        mistake: { emoji: "❗", className: "classification-badge--danger" },
+        blunder: { emoji: "❌", className: "classification-badge--danger" },
+        unregistered: { emoji: "❓", className: "classification-badge--muted" },
+    };
+
+    /**
+     * Construye la insignia con emoji y color de una clasificación.
+     *
+     * @param {string} code
+     * @param {string} label
+     * @returns {string}
+     */
+    function classificationBadge(code, label) {
+        const badge = CLASSIFICATION_BADGES[code] || {
+            emoji: "",
+            className: "classification-badge--muted",
+        };
+        return `
+            <span class="classification-badge ${badge.className}">
+                <span class="classification-badge__emoji" aria-hidden="true">${badge.emoji}</span>
+                ${label}
+            </span>
+        `;
+    }
+
+    /**
+     * Celda de clasificación de una fila del historial.
+     *
+     * @param {object} item
+     * @returns {string}
+     */
+    function classificationCell(item) {
+        if (!item.byUser || !item.classificationLabel) {
+            return "—";
+        }
+
+        let suffix = "";
+        if (item.mateNote) {
+            suffix = `<span class="muted text-sm">— ${item.mateNote}</span>`;
+        } else if (item.isEstimated) {
+            suffix = `<span class="muted text-sm">(estimado) ≈ ${item.cpl} cp</span>`;
+        } else if (item.cpl !== null && item.cpl !== undefined) {
+            suffix = `<span class="muted text-sm">(${item.cpl} cp)</span>`;
+        }
+
+        const badge = classificationBadge(
+            item.classificationCode,
+            item.classificationLabel,
+        );
+        return `${badge} ${suffix}`;
+    }
+
     /**
      * Añade una fila al historial.
      *
@@ -318,7 +434,7 @@ document.addEventListener("DOMContentLoaded", () => {
             <td>${moveCell(item.userSan, item.userEval)}</td>
             <td>${moveCell(item.historicalSan, item.historicalEval)}</td>
             <td>${moveCell(item.bestSan, item.bestEval)}</td>
-            <td>${item.classification || "—"}</td>
+            <td>${classificationCell(item)}</td>
         `;
         historyBody.appendChild(row);
     }
@@ -329,8 +445,6 @@ document.addEventListener("DOMContentLoaded", () => {
      * @param {object} result
      */
     function appendHistory(result) {
-        const cplText =
-            result.cpl !== null ? ` (${result.cpl} cp)` : "";
         addHistoryRow({
             ply: result.ply,
             colorLabel: USER_COLOR_LABEL,
@@ -340,7 +454,11 @@ document.addEventListener("DOMContentLoaded", () => {
             historicalEval: result.historical_evaluation_text,
             bestSan: result.best_move_san,
             bestEval: result.best_evaluation_text,
-            classification: result.classification_label + cplText,
+            classificationCode: result.classification,
+            classificationLabel: result.classification_label,
+            mateNote: result.mate_note,
+            cpl: result.cpl,
+            isEstimated: result.is_estimated,
             byUser: true,
         });
 
@@ -356,7 +474,6 @@ document.addEventListener("DOMContentLoaded", () => {
                     historicalEval: "—",
                     bestSan: null,
                     bestEval: null,
-                    classification: "—",
                     byUser: false,
                 });
             });
@@ -424,6 +541,12 @@ document.addEventListener("DOMContentLoaded", () => {
         const data = pending;
         pending = null;
         continueBtn.classList.add("hidden");
+
+        // Oculta la evaluación anterior para que no se mezcle con el nuevo
+        // turno mientras se revela la jugada.
+        resultBox.classList.add("hidden");
+        resultPanel.innerHTML = "";
+        layout.classList.remove("has-result");
 
         appendHistory(data.result);
         session.clearMarkers();
