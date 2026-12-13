@@ -953,6 +953,18 @@ tbody tr:hover {
   color: var(--cm-danger-strong);
 }
 
+.badge--success {
+  border-color: var(--cm-success-border);
+  background: var(--cm-success-soft);
+  color: var(--cm-success-strong);
+}
+
+.badge--info {
+  border-color: var(--cm-info-border);
+  background: var(--cm-info-soft);
+  color: var(--cm-info-strong);
+}
+
 .priority-badge {
   display: inline-flex;
   align-items: center;
@@ -1764,6 +1776,66 @@ chess-board::part(board) {
   border-color: var(--cm-border);
   background: var(--cm-surface-2);
   color: var(--cm-text-muted);
+}
+
+/* Marcadores de relación con el GM / el motor, junto a "Tu jugada". */
+.move-badges {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem;
+  margin-left: 0.35rem;
+  vertical-align: middle;
+}
+
+/* Leyenda desplegable del historial (nativa, sin JS). */
+.legend {
+  margin-bottom: var(--cm-space-3);
+  border: 1px solid var(--cm-border);
+  border-radius: var(--cm-radius-md);
+  background: var(--cm-surface);
+}
+
+.legend > summary {
+  padding: var(--cm-space-2) var(--cm-space-3);
+  color: var(--cm-text-soft);
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+  list-style: none;
+}
+
+.legend > summary::-webkit-details-marker {
+  display: none;
+}
+
+.legend > summary::before {
+  content: "▸";
+  display: inline-block;
+  margin-right: var(--cm-space-2);
+  color: var(--cm-text-muted);
+  transition: transform var(--cm-transition-fast);
+}
+
+.legend[open] > summary::before {
+  transform: rotate(90deg);
+}
+
+.legend__list {
+  margin: 0;
+  padding: 0 var(--cm-space-3) var(--cm-space-3);
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--cm-space-2);
+  font-size: 0.875rem;
+  color: var(--cm-text-soft);
+}
+
+.legend__item {
+  display: flex;
+  align-items: center;
+  gap: var(--cm-space-2);
 }
 
 /* Columna que envuelve al panel de resultado en Vision Rush: centra el

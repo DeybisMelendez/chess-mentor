@@ -265,7 +265,14 @@ El historial (en la partida y en los resultados) muestra, por cada ply, tu
 jugada, la histórica y la mejor del motor, cada una con su evaluación, más la
 clasificación y el CPL. La clasificación se muestra como una insignia con
 emoji y color (verde, ámbar, rojo o gris según la calidad) para identificarla
-de un vistazo. Las evaluaciones se muestran desde la perspectiva del usuario
+de un vistazo. Junto a **tu jugada** aparecen marcadores de relación:
+
+- **GM** (dorado): coincidiste con la jugada histórica del gran maestro.
+- **↑ GM** (azul): jugaste mejor que el gran maestro.
+- **Mejor** (verde): fue la mejor jugada del motor.
+
+Una leyenda desplegable (`<details class="legend">`, sin JS) explica estos
+marcadores. Las evaluaciones se muestran desde la perspectiva del usuario
 (positivo = mejor para él).
 
 La página nunca revela jugadas futuras: solo expone los movimientos ya

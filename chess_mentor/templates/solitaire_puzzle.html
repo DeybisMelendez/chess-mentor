@@ -55,6 +55,23 @@
         <p class="muted text-sm">
             Evaluaciones desde tu perspectiva (positivo = mejor para ti).
         </p>
+        <details class="legend">
+            <summary>¿Qué significan los marcadores del historial?</summary>
+            <ul class="legend__list">
+                <li class="legend__item">
+                    <span class="badge badge--gold">GM</span>
+                    Coincidiste con la jugada histórica del gran maestro.
+                </li>
+                <li class="legend__item">
+                    <span class="badge badge--info">↑ GM</span>
+                    Jugaste mejor que el gran maestro.
+                </li>
+                <li class="legend__item">
+                    <span class="badge badge--success">Mejor</span>
+                    Fue la mejor jugada según el motor.
+                </li>
+            </ul>
+        </details>
         <div class="table-wrap">
             <table class="table">
                 <thead>
@@ -76,6 +93,11 @@
                             {% if item.user_san %}
                             <strong>{{ item.user_san }}</strong>
                             <span class="muted text-sm">{{ item.user_eval }}</span>
+                            <span class="move-badges">
+                                {% if item.is_historical %}<span class="badge badge--gold" title="Coincidiste con la jugada del gran maestro">GM</span>{% endif %}
+                                {% if item.is_better_than_gm %}<span class="badge badge--info" title="Jugaste mejor que el gran maestro">↑ GM</span>{% endif %}
+                                {% if item.is_best %}<span class="badge badge--success" title="Fue la mejor jugada del motor">Mejor</span>{% endif %}
+                            </span>
                             {% else %}—{% endif %}
                         </td>
                         <td>
@@ -357,6 +379,33 @@ document.addEventListener("DOMContentLoaded", () => {
         return `<strong>${san}</strong> <span class="muted text-sm">${evalText || ""}</span>`;
     }
 
+    /**
+     * Marcadores de relación con el GM / el motor, junto a tu jugada.
+     *
+     * @param {object} item
+     * @returns {string}
+     */
+    function moveBadges(item) {
+        const badges = [];
+        if (item.isHistorical) {
+            badges.push(
+                '<span class="badge badge--gold" title="Coincidiste con la jugada del gran maestro">GM</span>',
+            );
+        }
+        if (item.isBetterThanGm) {
+            badges.push(
+                '<span class="badge badge--info" title="Jugaste mejor que el gran maestro">↑ GM</span>',
+            );
+        }
+        if (item.isBest) {
+            badges.push(
+                '<span class="badge badge--success" title="Fue la mejor jugada del motor">Mejor</span>',
+            );
+        }
+        if (badges.length === 0) return "";
+        return `<span class="move-badges">${badges.join("")}</span>`;
+    }
+
     /** Clases y emojis de las insignias de clasificación. */
     const CLASSIFICATION_BADGES = {
         excellent: { emoji: "⭐", className: "classification-badge--gold" },
@@ -431,7 +480,7 @@ document.addEventListener("DOMContentLoaded", () => {
         row.innerHTML = `
             <td>${item.ply}</td>
             <td>${item.colorLabel}</td>
-            <td>${moveCell(item.userSan, item.userEval)}</td>
+            <td>${moveCell(item.userSan, item.userEval)}${item.byUser ? moveBadges(item) : ""}</td>
             <td>${moveCell(item.historicalSan, item.historicalEval)}</td>
             <td>${moveCell(item.bestSan, item.bestEval)}</td>
             <td>${classificationCell(item)}</td>
@@ -459,6 +508,9 @@ document.addEventListener("DOMContentLoaded", () => {
             mateNote: result.mate_note,
             cpl: result.cpl,
             isEstimated: result.is_estimated,
+            isHistorical: result.is_historical,
+            isBest: result.is_best,
+            isBetterThanGm: result.is_better_than_gm,
             byUser: true,
         });
 

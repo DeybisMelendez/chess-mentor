@@ -77,6 +77,23 @@
             Las jugadas del rival solo se evalúan cuando la partida se analizó
             completa (tablas).
         </p>
+        <details class="legend">
+            <summary>¿Qué significan los marcadores del historial?</summary>
+            <ul class="legend__list">
+                <li class="legend__item">
+                    <span class="badge badge--gold">GM</span>
+                    Coincidiste con la jugada histórica del gran maestro.
+                </li>
+                <li class="legend__item">
+                    <span class="badge badge--info">↑ GM</span>
+                    Jugaste mejor que el gran maestro.
+                </li>
+                <li class="legend__item">
+                    <span class="badge badge--success">Mejor</span>
+                    Fue la mejor jugada según el motor.
+                </li>
+            </ul>
+        </details>
         <div class="table-wrap">
             <table class="table">
                 <thead>
@@ -98,12 +115,16 @@
                             {% if row.user_san %}
                             <strong>{{ row.user_san }}</strong>
                             <span class="muted text-sm">{{ row.user_eval }}</span>
+                            <span class="move-badges">
+                                {% if row.is_historical %}<span class="badge badge--gold" title="Coincidiste con la jugada del gran maestro">GM</span>{% endif %}
+                                {% if row.is_better_than_gm %}<span class="badge badge--info" title="Jugaste mejor que el gran maestro">↑ GM</span>{% endif %}
+                                {% if row.is_best %}<span class="badge badge--success" title="Fue la mejor jugada del motor">Mejor</span>{% endif %}
+                            </span>
                             {% else %}—{% endif %}
                         </td>
                         <td>
                             <strong>{{ row.historical_san }}</strong>
                             <span class="muted text-sm">{{ row.historical_eval }}</span>
-                            {% if row.is_historical %}<span class="badge badge--gold">GM</span>{% endif %}
                         </td>
                         <td>
                             {% if row.best_san %}

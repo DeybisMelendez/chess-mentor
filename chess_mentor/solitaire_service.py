@@ -200,6 +200,12 @@ def build_history(session, positions, attempts_by_ply):
             item["cpl"] = attempt.cpl
             item["is_historical"] = attempt.is_historical
             item["is_acceptable"] = attempt.is_acceptable
+            item["is_best"] = attempt.move_uci == row["best_move_uci"]
+            item["is_better_than_gm"] = (
+                attempt.user_evaluation is not None
+                and row["historical_evaluation"] is not None
+                and attempt.user_evaluation > row["historical_evaluation"]
+            )
             item["is_estimated"] = (
                 attempt.cpl is not None
                 and attempt.user_evaluation is None
@@ -399,6 +405,12 @@ def process_guess(session, position_id, move_uci):
         "is_historical": is_historical,
         "is_acceptable": is_acceptable,
         "is_estimated": is_estimated,
+        "is_best": move_uci == position["best_move_uci"],
+        "is_better_than_gm": (
+            user_evaluation is not None
+            and position["historical_evaluation"] is not None
+            and user_evaluation > position["historical_evaluation"]
+        ),
         "user_move_san": move_san,
         "historical_move_san": position["historical_move_san"],
         "historical_move_uci": historical_uci,

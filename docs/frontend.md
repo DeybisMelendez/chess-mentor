@@ -54,6 +54,13 @@ estilo vive en `static/style.css` (design system) y `static/drawer.css`
   texto claro sobre fondo oscuro para mantener el contraste. El mapeo
   código → (emoji, clase) vive en `chess_mentor/templatetags/solitaire_tags.py`;
   las filas que añade el JS usan un mapa paralelo.
+- `.move-badges` agrupa los marcadores de relación con el GM y el motor que
+  aparecen junto a "Tu jugada" en el historial: **GM** (`.badge--gold`),
+  **↑ GM** (`.badge--info`, mejor que el GM) y **Mejor** (`.badge--success`,
+  mejor del motor). Los modificadores `.badge--info` y `.badge--success` se
+  añadieron al componente `.badge`.
+- `.legend` es la leyenda desplegable del historial (`<details>`/`<summary>`,
+  sin JS) que explica esos marcadores al hacer clic.
 
 ## Tablero de ajedrez
 
