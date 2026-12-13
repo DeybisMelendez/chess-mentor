@@ -55,6 +55,11 @@ registrado en `analysis_runs`). El comando valida el motor por UCI, es
 incremental (omite duplicados por firma) y registra cada proceso en
 `analysis_runs`.
 
+Para **agregar** partidas sin tocar las ya importadas, ejecútalo **sin**
+`--force-reanalyze`: las existentes se saltan y conservan `id`, evaluaciones y
+`analysis_run_id`; solo se analizan las nuevas (con el `--depth`/`--multipv`
+que indiques). Ver [solitaire.md](./solitaire.md#12-actualización-de-la-biblioteca).
+
 Ver [solitaire.md](./solitaire.md) para el detalle completo.
 
 ## Scripts de la raíz

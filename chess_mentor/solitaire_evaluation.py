@@ -166,6 +166,63 @@ def estimate_unregistered_cpl(worst_cpl, margin=UNREGISTERED_CPL_MARGIN):
     return int(worst_cpl) + int(margin)
 
 
+def evaluate_move(position, acceptable_moves, move_uci):
+    """
+    Clasifica una jugada contra el análisis vigente de una posición.
+
+    Es una función pura: recibe la posición y su catálogo de jugadas
+    aceptables (tal como los devuelve ``solitaire_games.sqlite3``) y calcula
+    los valores derivados. Se usa tanto al enviar una jugada como al
+    reconstruir el reporte de una sesión, de modo que un re-análisis del motor
+    se refleja automáticamente en las sesiones antiguas.
+
+    :param position: ``dict`` con ``historical_move_uci``,
+        ``historical_cpl`` y ``historical_evaluation``.
+    :param acceptable_moves: lista de ``dict`` con ``move_uci``,
+        ``evaluation`` y ``cpl``.
+    :param move_uci: jugada enviada por el usuario (UCI).
+    :return: ``dict`` con ``cpl``, ``classification``,
+        ``classification_label``, ``user_evaluation``, ``is_historical``,
+        ``is_acceptable`` e ``is_estimated``.
+    """
+    is_historical = move_uci == position["historical_move_uci"]
+    by_uci = {item["move_uci"]: item for item in acceptable_moves}
+
+    if move_uci in by_uci:
+        cpl = by_uci[move_uci]["cpl"]
+        user_evaluation = by_uci[move_uci]["evaluation"]
+        is_estimated = False
+    elif is_historical:
+        cpl = position["historical_cpl"]
+        user_evaluation = position["historical_evaluation"]
+        is_estimated = False
+    else:
+        worst_cpl = max(
+            (
+                item["cpl"]
+                for item in acceptable_moves
+                if item["cpl"] is not None
+            ),
+            default=None,
+        )
+        cpl = estimate_unregistered_cpl(worst_cpl)
+        user_evaluation = None
+        is_estimated = cpl is not None
+
+    is_acceptable = cpl is not None and cpl <= ACCEPTABLE_CPL
+    code, label = classify(cpl)
+
+    return {
+        "cpl": cpl,
+        "classification": code,
+        "classification_label": label,
+        "user_evaluation": user_evaluation,
+        "is_historical": is_historical,
+        "is_acceptable": is_acceptable,
+        "is_estimated": is_estimated,
+    }
+
+
 def mate_note(best_cp, move_cp):
     """
     Nota cuando la pérdida se debe a un mate forzado.

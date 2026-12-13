@@ -203,17 +203,39 @@ los índices únicos de `(game_id, ply)` y `(position_id, move_uci)`.
 ## 10. Integración con Django
 
 - Modelos nuevos en `chess_mentor/models.py`:
-  - `SolitaireSession`: usuario, `game_id`, color, estado, ply actual, jugadas
-    y resultado.
-  - `SolitaireAttempt`: sesión, posición, jugada, CPL, clasificación y
-    coincidencia con la jugada histórica / catálogo.
-- Migraciones: `0030` (sesiones e intentos) y `0031` (evaluación de la
-  jugada del usuario).
+  - `SolitaireSession`: usuario, `game_id` (cache), `game_fingerprint`
+    (identidad estable), color, estado, ply actual, jugadas y resultado.
+  - `SolitaireAttempt`: sesión, ply y jugada. Solo se guarda la jugada; la
+    clasificación y el CPL se recalculan al ver la sesión.
+- Migraciones: `0030` (sesiones e intentos), `0031` (evaluación del usuario) y
+  `0032` (fingerprint + intentos mínimos).
 - Lógica: `chess_mentor/solitaire_service.py`.
 - Acceso a la base: `chess_mentor/solitaire_repository.py`.
 - Evaluación/clasificación: `chess_mentor/solitaire_evaluation.py`.
 - Análisis offline: `chess_mentor/solitaire_analysis.py`.
 - Vistas: `chess_mentor/solitaire_views.py`.
+
+### Identidad estable de la partida (fingerprint)
+
+El `id` de una partida en `solitaire_games.sqlite3` es un autoincrement que
+**cambia** al regenerar la base o al re-analizar con `--force-reanalyze`. Para
+no depender de él, la sesión guarda `game_fingerprint` (el `games.fingerprint`,
+un SHA-1 de jugadores + fecha + evento + ronda + resultado + movimientos, que
+no cambia). `resolve_game()` busca primero por fingerprint y, si no aparece,
+cae al `game_id` guardado (compatibilidad).
+
+> El algoritmo de `_game_fingerprint` es un **contrato estable**: si cambia, los
+> fingerprints guardados en las sesiones dejarán de coincidir.
+
+### Reportes dinámicos
+
+`SolitaireAttempt` solo persiste `(session, ply, move_uci)`. Al abrir la
+partida o los resultados, `build_history` y `session_stats` resuelven la
+partida por fingerprint, leen `positions`/`acceptable_moves` vigentes y
+recalculan con `evaluate_move` la clasificación, el CPL y las comparaciones con
+el GM y el motor. Así, **un re-análisis del motor actualiza automáticamente los
+reportes de sesiones antiguas**. Si la partida ya no existe en la base, no hay
+de dónde recalcular y ese reporte queda vacío (no se guarda snapshot).
 
 ### Elegir partida
 
@@ -297,6 +319,18 @@ El comando es incremental: omite las partidas ya importadas (detectadas por
 ```bash
 python manage.py prepare_solitaire_games --pgn nuevas_partidas.pgn
 ```
+
+Sin `--force-reanalyze`, las partidas existentes se saltan (`skipped_duplicate`)
+y **conservan su `id`, sus evaluaciones y su `analysis_run_id`**; solo se
+analizan las nuevas. Es la forma segura de crecer la biblioteca sin perder
+trabajo previo. Las partidas nuevas se analizan con el `--depth`/`--multipv`
+que pases, de modo que la biblioteca puede quedar con profundidades mixtas
+(trazable por `positions.analysis_depth` y `games.analysis_run_id`).
+
+> No uses `--force-reanalyze` para "agregar": borra y reinserta (reasigna `id`
+> y re-analiza) todo lo que haya en el PGN. Tras el cambio a fingerprint, una
+> sesión antigua seguiría resolviendo su partida aunque cambien los `id`, pero
+> es innecesario re-analizar para agregar.
 
 Para reanalizar con otra configuración del motor (versión, profundidad,
 MultiPV, umbral…):

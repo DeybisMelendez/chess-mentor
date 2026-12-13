@@ -14,12 +14,9 @@ from django.utils import timezone
 
 from .models import SolitaireAttempt, SolitaireSession
 from .solitaire_evaluation import (
-    ACCEPTABLE_CPL,
     BLUNDER_CODE,
     UNREGISTERED_CODE,
-    classification_label,
-    classify,
-    estimate_unregistered_cpl,
+    evaluate_move,
     format_evaluation,
     mate_note,
 )
@@ -65,6 +62,23 @@ def get_active_session(user):
     )
 
 
+def resolve_game(session, db=None):
+    """
+    Resuelve la partida de la sesión de forma estable.
+
+    Busca por ``game_fingerprint`` (que no cambia al regenerar o re-analizar
+    la base) y, si no la encuentra, cae al ``game_id`` guardado para las
+    sesiones antiguas. Devuelve ``None`` si la partida ya no existe.
+    """
+    db = db or SolitaireDB()
+    fingerprint = (session.game_fingerprint or "").strip()
+    if fingerprint:
+        game = db.get_game_by_fingerprint(fingerprint)
+        if game is not None:
+            return game
+    return db.get_game(session.game_id)
+
+
 def _create_session_from_game(user, game, db, rng=random):
     """
     Crea una sesión a partir de una partida concreta.
@@ -87,6 +101,7 @@ def _create_session_from_game(user, game, db, rng=random):
     return SolitaireSession.objects.create(
         user=user,
         game_id=game["id"],
+        game_fingerprint=game.get("fingerprint", ""),
         user_color=color,
         status=SolitaireSession.STATUS_ACTIVE,
         current_ply=start_ply,
@@ -161,10 +176,13 @@ def _eval_text(cp, sign=1):
     return format_evaluation(cp * sign)
 
 
-def build_history(session, positions, attempts_by_ply):
+def build_history(session, positions, attempts_by_ply, db):
     """
     Construye las filas del historial con las tres jugadas y sus
     evaluaciones (desde la perspectiva del usuario).
+
+    Solo se guarda la jugada del usuario; la clasificación, el CPL y las
+    comparaciones se recalculan aquí contra el análisis vigente de la base.
 
     Para el turno del usuario se muestran su jugada, la histórica y la mejor
     del motor con sus evaluaciones. Para el turno del rival, su jugada
@@ -191,28 +209,27 @@ def build_history(session, positions, attempts_by_ply):
 
         attempt = attempts_by_ply.get(row["ply"])
         if attempt is not None:
-            item["user_san"] = attempt.move_san
-            item["user_eval"] = _eval_text(attempt.user_evaluation, 1)
-            item["classification"] = attempt.classification
-            item["classification_label"] = classification_label(
-                attempt.classification
+            acceptable = db.get_acceptable_moves(row["id"])
+            evaluation = evaluate_move(row, acceptable, attempt.move_uci)
+            item["user_san"] = _safe_san(row["fen"], attempt.move_uci)
+            item["user_eval"] = _eval_text(
+                evaluation["user_evaluation"], 1
             )
-            item["cpl"] = attempt.cpl
-            item["is_historical"] = attempt.is_historical
-            item["is_acceptable"] = attempt.is_acceptable
+            item["classification"] = evaluation["classification"]
+            item["classification_label"] = evaluation["classification_label"]
+            item["cpl"] = evaluation["cpl"]
+            item["is_historical"] = evaluation["is_historical"]
+            item["is_acceptable"] = evaluation["is_acceptable"]
             item["is_best"] = attempt.move_uci == row["best_move_uci"]
             item["is_better_than_gm"] = (
-                attempt.user_evaluation is not None
+                evaluation["user_evaluation"] is not None
                 and row["historical_evaluation"] is not None
-                and attempt.user_evaluation > row["historical_evaluation"]
+                and evaluation["user_evaluation"]
+                > row["historical_evaluation"]
             )
-            item["is_estimated"] = (
-                attempt.cpl is not None
-                and attempt.user_evaluation is None
-                and not attempt.is_historical
-            )
+            item["is_estimated"] = evaluation["is_estimated"]
             item["mate_note"] = mate_note(
-                row["evaluation_before"], attempt.user_evaluation
+                row["evaluation_before"], evaluation["user_evaluation"]
             )
 
         history.append(item)
@@ -228,20 +245,22 @@ def build_page_context(session, db=None):
     revela posiciones futuras.
     """
     db = db or SolitaireDB()
-    game = db.get_game(session.game_id)
-    position = db.get_position(session.game_id, session.current_ply)
+    game = resolve_game(session, db)
+    if game is None:
+        return None
 
-    if position is None or game is None:
+    position = db.get_position(game["id"], session.current_ply)
+    if position is None:
         return None
 
     played = db.get_played_positions(
-        session.game_id, START_PLY, session.current_ply - 1
+        game["id"], START_PLY, session.current_ply - 1
     )
     attempts_by_ply = {
         attempt.ply: attempt for attempt in session.attempts.all()
     }
 
-    history = build_history(session, played, attempts_by_ply)
+    history = build_history(session, played, attempts_by_ply, db)
 
     return {
         "session": session,
@@ -273,6 +292,11 @@ def process_guess(session, position_id, move_uci):
     if session.status != SolitaireSession.STATUS_ACTIVE:
         raise SolitaireError("La sesión no está activa.")
 
+    game = resolve_game(session, db)
+    if game is None:
+        raise SolitaireError("La partida ya no está disponible.")
+    game_id = game["id"]
+
     try:
         position_id = int(position_id)
     except (TypeError, ValueError):
@@ -282,7 +306,7 @@ def process_guess(session, position_id, move_uci):
     if position is None:
         raise SolitaireError("La posición no existe.")
 
-    if position["game_id"] != session.game_id:
+    if position["game_id"] != game_id:
         raise SolitaireError("La posición no pertenece a la sesión.")
 
     if position["ply"] != session.current_ply:
@@ -303,55 +327,14 @@ def process_guess(session, position_id, move_uci):
     move_san = board.san(move)
 
     historical_uci = position["historical_move_uci"]
-    acceptable = {
-        row["move_uci"]: row
-        for row in db.get_acceptable_moves(position["id"])
-    }
+    acceptable = db.get_acceptable_moves(position["id"])
+    evaluation = evaluate_move(position, acceptable, move_uci)
 
-    is_historical = move_uci == historical_uci
-    is_estimated = False
-
-    if move_uci in acceptable:
-        cpl = acceptable[move_uci]["cpl"]
-        user_evaluation = acceptable[move_uci]["evaluation"]
-    elif is_historical:
-        cpl = position["historical_cpl"]
-        user_evaluation = position["historical_evaluation"]
-    else:
-        # Fuera del top-10: se estima a partir de la peor jugada analizada.
-        worst_cpl = max(
-            (
-                row["cpl"]
-                for row in acceptable.values()
-                if row["cpl"] is not None
-            ),
-            default=None,
-        )
-        estimated = estimate_unregistered_cpl(worst_cpl)
-        if estimated is None:
-            cpl = None
-            user_evaluation = None
-        else:
-            cpl = estimated
-            user_evaluation = None
-            is_estimated = True
-
-    # "Aceptable" = dentro del umbral de calidad (no solo estar en el top-10).
-    is_acceptable = cpl is not None and cpl <= ACCEPTABLE_CPL
-
-    code, label = classify(cpl)
-
+    # Solo se persiste la jugada; el resto se recalcula al ver la sesión.
     SolitaireAttempt.objects.create(
         session=session,
-        position_id=position["id"],
         ply=position["ply"],
         move_uci=move_uci,
-        move_san=move_san,
-        cpl=cpl,
-        user_evaluation=user_evaluation,
-        classification=code,
-        is_historical=is_historical,
-        is_acceptable=is_acceptable,
     )
 
     # --- Revelado y avance por la línea histórica ---
@@ -366,7 +349,7 @@ def process_guess(session, position_id, move_uci):
 
     new_ply = session.current_ply + 1
     if new_ply < session.total_plies:
-        opponent = db.get_position(session.game_id, new_ply)
+        opponent = db.get_position(game_id, new_ply)
         if opponent is not None:
             reveal.append(
                 {
@@ -379,7 +362,7 @@ def process_guess(session, position_id, move_uci):
             new_ply += 1
 
     next_position = (
-        db.get_position(session.game_id, new_ply)
+        db.get_position(game_id, new_ply)
         if new_ply < session.total_plies
         else None
     )
@@ -399,27 +382,30 @@ def process_guess(session, position_id, move_uci):
 
     return {
         "ply": position["ply"],
-        "classification": code,
-        "classification_label": label,
-        "cpl": cpl,
-        "is_historical": is_historical,
-        "is_acceptable": is_acceptable,
-        "is_estimated": is_estimated,
+        "classification": evaluation["classification"],
+        "classification_label": evaluation["classification_label"],
+        "cpl": evaluation["cpl"],
+        "is_historical": evaluation["is_historical"],
+        "is_acceptable": evaluation["is_acceptable"],
+        "is_estimated": evaluation["is_estimated"],
         "is_best": move_uci == position["best_move_uci"],
         "is_better_than_gm": (
-            user_evaluation is not None
+            evaluation["user_evaluation"] is not None
             and position["historical_evaluation"] is not None
-            and user_evaluation > position["historical_evaluation"]
+            and evaluation["user_evaluation"]
+            > position["historical_evaluation"]
         ),
         "user_move_san": move_san,
         "historical_move_san": position["historical_move_san"],
         "historical_move_uci": historical_uci,
         "best_move_san": _safe_san(position["fen"], position["best_move_uci"]),
         "best_move_uci": position["best_move_uci"],
-        "user_evaluation": user_evaluation,
+        "user_evaluation": evaluation["user_evaluation"],
         "historical_evaluation": position["historical_evaluation"],
         "best_evaluation": position["evaluation_before"],
-        "user_evaluation_text": format_evaluation(user_evaluation),
+        "user_evaluation_text": format_evaluation(
+            evaluation["user_evaluation"]
+        ),
         "historical_evaluation_text": format_evaluation(
             position["historical_evaluation"]
         ),
@@ -427,7 +413,7 @@ def process_guess(session, position_id, move_uci):
             position["evaluation_before"]
         ),
         "mate_note": mate_note(
-            position["evaluation_before"], user_evaluation
+            position["evaluation_before"], evaluation["user_evaluation"]
         ),
         "reveal": reveal,
         "finished": finished,
@@ -437,12 +423,34 @@ def process_guess(session, position_id, move_uci):
     }
 
 
-def session_stats(session):
+def session_stats(session, rows=None, db=None):
     """
-    Estadísticas de una sesión a partir de sus intentos.
+    Estadísticas de una sesión, recalculadas contra el análisis vigente.
+
+    Si no se pasan ``rows`` (salida de ``build_history``), se construyen al
+    vuelo a partir de la partida resuelta y los intentos guardados.
     """
-    attempts = list(session.attempts.all())
-    total = len(attempts)
+    if rows is None:
+        db = db or SolitaireDB()
+        game = resolve_game(session, db)
+        positions = (
+            db.get_played_positions(
+                game["id"], START_PLY, session.total_plies
+            )
+            if game is not None
+            else []
+        )
+        attempts_by_ply = {
+            attempt.ply: attempt for attempt in session.attempts.all()
+        }
+        rows = build_history(session, positions, attempts_by_ply, db)
+
+    by_user = [
+        row
+        for row in rows
+        if row.get("by_user") and row.get("classification")
+    ]
+    total = len(by_user)
 
     counts = {
         "excellent": 0,
@@ -453,18 +461,16 @@ def session_stats(session):
         BLUNDER_CODE: 0,
         UNREGISTERED_CODE: 0,
     }
-    for attempt in attempts:
-        counts[attempt.classification] = counts.get(
-            attempt.classification, 0
-        ) + 1
+    for row in by_user:
+        code = row["classification"]
+        counts[code] = counts.get(code, 0) + 1
 
-    acceptable = sum(1 for attempt in attempts if attempt.is_acceptable)
-    historical = sum(1 for attempt in attempts if attempt.is_historical)
-    cpls = [attempt.cpl for attempt in attempts if attempt.cpl is not None]
+    acceptable = sum(1 for row in by_user if row["is_acceptable"])
+    historical = sum(1 for row in by_user if row["is_historical"])
+    cpls = [row["cpl"] for row in by_user if row["cpl"] is not None]
     avg_cpl = round(sum(cpls) / len(cpls), 1) if cpls else None
 
     return {
-        "attempts": attempts,
         "total": total,
         "counts": counts,
         "acceptable": acceptable,

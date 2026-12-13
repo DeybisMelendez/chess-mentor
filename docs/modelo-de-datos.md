@@ -155,7 +155,8 @@ guarda la referencia y el estado.
 | Campo | Descripción |
 | --- | --- |
 | `user` | FK al usuario. |
-| `game_id` | ID de la partida en `solitaire_games.sqlite3`. |
+| `game_id` | ID de la partida en `solitaire_games.sqlite3` (cache). |
+| `game_fingerprint` | **Identidad estable** de la partida (`games.fingerprint`). Se usa para resolverla aunque cambien los `id` al regenerar o re-analizar la base. |
 | `user_color` | `w` o `b`, color del ganador (o aleatorio en tablas). |
 | `status` | `active`, `completed` o `abandoned`. |
 | `current_ply` | Ply de la posición que toca jugar al usuario. |
@@ -164,18 +165,17 @@ guarda la referencia y el estado.
 | `result` | Resultado resumido al finalizar. |
 | `started_at`, `finished_at` | Marcas de tiempo. |
 
-**`SolitaireAttempt`** — Intento individual dentro de una sesión.
+**`SolitaireAttempt`** — Intento individual dentro de una sesión. Solo guarda
+la jugada: la clasificación, el CPL y las comparaciones se **recalculan al
+ver la sesión** contra el análisis vigente (ver
+[solitaire.md](./solitaire.md)).
 
 | Campo | Descripción |
 | --- | --- |
 | `session` | FK a `SolitaireSession`. |
-| `position_id` | ID de la posición en `solitaire_games.sqlite3`. |
-| `ply` | Ply del intento. |
-| `move_uci`, `move_san` | Jugada enviada. |
-| `cpl` | Pérdida de centipeones (null si no estaba registrada). |
-| `classification` | Código (`excellent`, `very_good`, `good`, `inaccuracy`, `mistake`, `blunder`, `unregistered`). |
-| `is_historical` | Coincide con la jugada del GM. |
-| `is_acceptable` | Está en el catálogo de jugadas aceptables. |
+| `ply` | Ply del intento (identifica la posición junto con la partida). |
+| `move_uci` | Jugada enviada por el usuario (UCI). |
+| `created_at` | Marca de tiempo. |
 
 ## Señales (`signals.py`)
 

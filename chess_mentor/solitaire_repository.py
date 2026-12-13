@@ -192,7 +192,7 @@ class SolitaireDB:
         rnd = random.randint(0, 2**31 - 1)
         columns = (
             "id, white_player, black_player, event, date, year, round, "
-            "result, eco, total_plies"
+            "result, eco, total_plies, fingerprint"
         )
 
         row = self._fetchone(
@@ -210,6 +210,21 @@ class SolitaireDB:
         row = self._fetchone(
             "SELECT * FROM games WHERE id = ?",
             (game_id,),
+        )
+        return dict(row) if row else None
+
+    def get_game_by_fingerprint(self, fingerprint):
+        """
+        Devuelve la partida con ese fingerprint (o ``None``).
+
+        Es la búsqueda estable: el ``id`` puede cambiar al regenerar o
+        re-analizar la base, pero el fingerprint de una partida no.
+        """
+        if not fingerprint:
+            return None
+        row = self._fetchone(
+            "SELECT * FROM games WHERE fingerprint = ?",
+            (fingerprint,),
         )
         return dict(row) if row else None
 

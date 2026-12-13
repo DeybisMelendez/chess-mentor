@@ -402,6 +402,7 @@ class SolitaireSessionAdmin(admin.ModelAdmin):
     list_display = (
         "user",
         "game_id",
+        "game_fingerprint",
         "user_color",
         "status",
         "current_ply",
@@ -423,17 +424,10 @@ class SolitaireAttemptAdmin(admin.ModelAdmin):
         "session",
         "ply",
         "move_uci",
-        "move_san",
-        "cpl",
-        "classification",
-        "is_historical",
-        "is_acceptable",
         "created_at",
     )
-    list_filter = ("classification", "is_historical", "is_acceptable")
     search_fields = (
         "move_uci",
-        "move_san",
         "session__user__username",
     )
     readonly_fields = ("created_at",)

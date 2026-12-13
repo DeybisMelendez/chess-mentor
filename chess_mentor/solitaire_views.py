@@ -31,6 +31,7 @@ from .solitaire_service import (
     build_page_context,
     get_active_session,
     process_guess,
+    resolve_game,
     session_stats,
     start_session,
 )
@@ -284,17 +285,20 @@ def solitaire_results(request, session_id):
         SolitaireSession, id=session_id, user=request.user
     )
     db = SolitaireDB()
-    game = db.get_game(session.game_id)
-    stats = session_stats(session)
+    game = resolve_game(session, db)
 
-    # Historial completo con las tres jugadas y sus evaluaciones.
-    positions = db.get_played_positions(
-        session.game_id, START_PLY, session.total_plies
-    )
+    # Historial completo, recalculado contra el análisis vigente.
+    if game is not None:
+        positions = db.get_played_positions(
+            game["id"], START_PLY, session.total_plies
+        )
+    else:
+        positions = []
     attempts_by_ply = {
-        attempt.ply: attempt for attempt in stats["attempts"]
+        attempt.ply: attempt for attempt in session.attempts.all()
     }
-    rows = build_history(session, positions, attempts_by_ply)
+    rows = build_history(session, positions, attempts_by_ply, db)
+    stats = session_stats(session, rows=rows, db=db)
 
     classification_rows = [
         ("excellent", "Excelente", stats["counts"]["excellent"]),

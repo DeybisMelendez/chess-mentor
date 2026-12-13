@@ -702,6 +702,16 @@ class SolitaireSession(models.Model):
     game_id = models.PositiveIntegerField(
         help_text="ID de la partida en solitaire_games.sqlite3"
     )
+    game_fingerprint = models.CharField(
+        max_length=40,
+        blank=True,
+        default="",
+        db_index=True,
+        help_text=(
+            "Fingerprint estable de la partida (games.fingerprint). Permite "
+            "encontrarla aunque cambien los id al actualizar la base."
+        ),
+    )
     user_color = models.CharField(
         max_length=1,
         choices=COLOR_CHOICES,
@@ -750,45 +760,23 @@ class SolitaireSession(models.Model):
 
 class SolitaireAttempt(models.Model):
     """
-    Intento (jugada enviada) dentro de una sesión de Chess Solitaire.
+    Intento (jugada) dentro de una sesión de Chess Solitaire.
+
+    Solo se persiste la jugada del usuario. La clasificación, el CPL y las
+    comparaciones con el GM/motor se recalculan al ver la sesión contra el
+    análisis vigente de ``solitaire_games.sqlite3``. Así, un re-análisis
+    actualiza automáticamente los reportes de las sesiones antiguas.
     """
     session = models.ForeignKey(
         SolitaireSession,
         on_delete=models.CASCADE,
         related_name="attempts"
     )
-    position_id = models.PositiveIntegerField(
-        help_text="ID de la posición en solitaire_games.sqlite3"
+    ply = models.PositiveIntegerField(
+        default=16,
+        help_text="Ply de la posición en la que se jugó"
     )
-    ply = models.PositiveIntegerField(default=16)
     move_uci = models.CharField(max_length=10)
-    move_san = models.CharField(max_length=20, blank=True, default="")
-    cpl = models.IntegerField(
-        null=True,
-        blank=True,
-        help_text="Pérdida de centipeones de la jugada enviada"
-    )
-    user_evaluation = models.IntegerField(
-        null=True,
-        blank=True,
-        help_text=(
-            "Evaluación del motor de la jugada del usuario (centipeones, "
-            "perspectiva del jugador)"
-        )
-    )
-    classification = models.CharField(
-        max_length=20,
-        default="unregistered",
-        help_text="Código de clasificación (excellent, good, ...)"
-    )
-    is_historical = models.BooleanField(
-        default=False,
-        help_text="Si coincide con la jugada histórica del GM"
-    )
-    is_acceptable = models.BooleanField(
-        default=False,
-        help_text="Si está en el catálogo de jugadas aceptables"
-    )
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -799,4 +787,4 @@ class SolitaireAttempt(models.Model):
         ordering = ["created_at"]
 
     def __str__(self):
-        return f"Solitaire attempt - {self.move_uci} ({self.classification})"
+        return f"Solitaire attempt - {self.move_uci} (ply {self.ply})"
