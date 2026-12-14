@@ -2,7 +2,10 @@
 {% block title %}Chess Solitaire | Resultados{% endblock %}
 
 {% block content %}
+{% load static %}
+{% load static_version %}
 {% load solitaire_tags %}
+{% include "chess/_board_scripts.html" %}
 <article>
     <header class="text-center">
         <h3>
@@ -41,7 +44,48 @@
                 {% if stats.avg_cpl is not None %}{{ stats.avg_cpl }}{% else %}—{% endif %}
             </div>
         </div>
+        <div class="stat">
+            <div class="stat__label">Precisión</div>
+            <div class="stat__value">
+                {% if stats.accuracy is not None %}{{ stats.accuracy }}%{% else %}—{% endif %}
+            </div>
+        </div>
     </div>
+
+    {% if rows %}
+    <section class="mt-6">
+        <h4>Revisar la partida</h4>
+        <p class="muted text-sm">
+            Usa los controles o haz clic en una jugada de la tabla para verla
+            en el tablero.
+        </p>
+        <div class="replayer">
+            <div class="board-wrap">
+                <chess-board
+                    id="review-board"
+                    position="{{ rows.0.fen }}"
+                    orientation="{{ orientation }}"
+                ></chess-board>
+                <div class="replayer__controls">
+                    <button type="button" id="rv-first" class="btn btn--sm" title="Inicio">
+                        |&lt;
+                    </button>
+                    <button type="button" id="rv-prev" class="btn btn--sm" title="Anterior">
+                        &lt;
+                    </button>
+                    <span id="rv-info" class="muted text-sm"></span>
+                    <button type="button" id="rv-next" class="btn btn--sm" title="Siguiente">
+                        &gt;
+                    </button>
+                    <button type="button" id="rv-last" class="btn btn--sm" title="Final">
+                        &gt;|
+                    </button>
+                </div>
+            </div>
+        </div>
+    </section>
+    {{ review_data|json_script:"review-data" }}
+    {% endif %}
 
     <section class="mt-6">
         <h4>Clasificación de tus jugadas</h4>
@@ -108,7 +152,8 @@
                 </thead>
                 <tbody>
                     {% for row in rows %}
-                    <tr class="{% if row.by_user %}{% if row.is_acceptable %}bg-solved{% else %}bg-failed{% endif %}{% endif %}">
+                    <tr class="review-row {% if row.by_user %}{% if row.is_acceptable %}bg-solved{% else %}bg-failed{% endif %}{% endif %}"
+                        data-index="{{ forloop.counter0 }}" title="Ver esta posición">
                         <td>{{ row.ply }}</td>
                         <td>{% if row.side_to_move == 'w' %}Blancas{% else %}Negras{% endif %}</td>
                         <td>
@@ -167,4 +212,84 @@
         </p>
     </div>
 </article>
+
+{% if rows %}
+<script type="module">
+import {
+    Board,
+    showMarkers,
+    clearMarkers,
+} from "{% static_versioned 'js/chess/index.js' %}";
+
+document.addEventListener("DOMContentLoaded", () => {
+    const dataEl = document.getElementById("review-data");
+    if (!dataEl) return;
+
+    const moves = JSON.parse(dataEl.textContent);
+    if (!moves.length) return;
+
+    const board = new Board("#review-board");
+    const info = document.getElementById("rv-info");
+    const tableRows = Array.from(document.querySelectorAll(".review-row"));
+    let index = 0;
+
+    /** Casillas de origen y destino de una jugada UCI. */
+    function markerSquares(uci) {
+        if (!uci || uci.length < 4) return null;
+        return { from: uci.slice(0, 2), to: uci.slice(2, 4) };
+    }
+
+    function render(i) {
+        index = Math.max(0, Math.min(moves.length - 1, i));
+        const move = moves[index];
+        board.setPosition(move.fen, false);
+
+        const markers = [];
+        const user = markerSquares(move.user_uci);
+        if (user) markers.push({ ...user, kind: "player" });
+        const historical = markerSquares(move.historical_uci);
+        if (historical) {
+            markers.push({ ...historical, kind: "historical" });
+        }
+        const best = markerSquares(move.best_uci);
+        if (best) markers.push({ ...best, kind: "best" });
+        if (markers.length) {
+            showMarkers(board.element, markers);
+        } else {
+            clearMarkers();
+        }
+
+        const suffix = move.label ? ` · ${move.label}` : "";
+        info.textContent = `Ply ${move.ply} · ${move.san}${suffix}`;
+        tableRows.forEach((row) => {
+            row.classList.toggle(
+                "is-current",
+                Number(row.dataset.index) === index,
+            );
+        });
+    }
+
+    document
+        .getElementById("rv-first")
+        .addEventListener("click", () => render(0));
+    document
+        .getElementById("rv-prev")
+        .addEventListener("click", () => render(index - 1));
+    document
+        .getElementById("rv-next")
+        .addEventListener("click", () => render(index + 1));
+    document
+        .getElementById("rv-last")
+        .addEventListener("click", () => render(moves.length - 1));
+
+    tableRows.forEach((row) => {
+        row.addEventListener("click", () =>
+            render(Number(row.dataset.index)),
+        );
+    });
+
+    render(0);
+});
+</script>
+{% endif %}
 {% endblock %}

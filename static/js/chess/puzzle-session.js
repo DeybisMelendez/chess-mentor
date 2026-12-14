@@ -138,6 +138,8 @@ export class PuzzleSession {
 
     this.board.on("drag-start", (e) => this._handleDragStart(e));
     this.board.on("drop", (e) => this._handleDrop(e));
+    this.board.enableTapToMove();
+    this.board.focus();
 
     // El rival empieza con la primera jugada de la solucion.
     this._scheduleOpponentMove();
@@ -209,6 +211,12 @@ export class PuzzleSession {
    */
   _handleDrop(e) {
     const { source, target, setAction } = e.detail;
+
+    // Un toque sobre la misma casilla (tap) no es una jugada.
+    if (source === target) {
+      setAction("snapback");
+      return;
+    }
 
     if (this.locked || this.failed || this.submitted) {
       setAction("snapback");

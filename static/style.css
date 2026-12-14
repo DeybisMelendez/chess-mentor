@@ -258,8 +258,16 @@ hr {
 .btn:focus-visible,
 .badge:focus-visible,
 .alert:focus-visible,
-.chess-board:focus-visible {
+chess-board:focus-visible {
   border-radius: inherit;
+  outline-offset: 3px;
+}
+
+/* El tablero muestra siempre su anillo de foco, incluido el autofocus
+   (que puede no disparar :focus-visible). */
+chess-board:focus {
+  border-radius: inherit;
+  outline: 2px solid var(--cm-accent);
   outline-offset: 3px;
 }
 
@@ -1527,6 +1535,10 @@ chess-board {
   display: block;
   width: 100%;
   max-width: 560px;
+  /* El tablero es cuadrado: limitar el ancho por el alto útil del viewport
+     mantiene el tablero completo en pantallas bajas. La primera "width" es
+     el fallback si el navegador no soporta dvh/min(). */
+  width: min(560px, 100%, calc(100dvh - 10%));
   aspect-ratio: 1 / 1;
   margin-inline: auto;
   border-radius: var(--cm-radius-md);
@@ -1836,6 +1848,141 @@ chess-board::part(board) {
   display: flex;
   align-items: center;
   gap: var(--cm-space-2);
+}
+
+/* Apertura: secuencia de jugadas previas al inicio del entrenamiento.
+   Se muestra completa, con ajuste de línea. */
+.opening-context {
+  max-width: 70ch;
+  margin-left: auto;
+  margin-right: auto;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  opacity: 0.8;
+}
+
+/* Columna del tablero: tablero + barra de navegación debajo. */
+.board-column {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--cm-space-3);
+  min-width: 0;
+}
+
+/* Barra de navegación de jugadas (siempre visible, bajo el tablero). */
+.move-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--cm-space-1);
+}
+
+.move-nav__btn {
+  min-width: 2.25rem;
+  padding: 0.35rem 0.55rem;
+  border: 1px solid var(--cm-border);
+  border-radius: var(--cm-radius-md);
+  background: var(--cm-surface-2);
+  color: var(--cm-text);
+  font-size: 1rem;
+  line-height: 1;
+  cursor: pointer;
+  transition: background var(--cm-transition-fast);
+}
+
+.move-nav__btn:hover:not(:disabled) {
+  background: var(--cm-surface-3);
+}
+
+.move-nav__btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.move-nav__btn--text {
+  padding: 0.35rem 0.7rem;
+  font-size: 0.8125rem;
+}
+
+.move-nav__info {
+  min-width: 8rem;
+  text-align: center;
+}
+
+/* Diálogo de confirmación de la jugada propuesta. */
+.confirm-modal {
+  max-width: 22rem;
+  width: calc(100% - 2rem);
+  padding: var(--cm-space-5);
+  border: 1px solid var(--cm-border);
+  border-radius: var(--cm-radius-lg);
+  background: var(--cm-surface);
+  color: var(--cm-text);
+  box-shadow: var(--cm-shadow-lg);
+}
+
+.confirm-modal::backdrop {
+  background: var(--cm-overlay);
+  backdrop-filter: blur(3px);
+}
+
+.confirm-modal__text {
+  margin: 0 0 var(--cm-space-4);
+  font-size: 1.125rem;
+  text-align: center;
+}
+
+.confirm-modal__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--cm-space-2);
+}
+
+/* Línea del motor (PV) en el panel de resultado. */
+.pv {
+  min-width: 0;
+  border-top: 1px solid var(--cm-border);
+  padding-top: var(--cm-space-2);
+}
+
+.pv > summary {
+  cursor: pointer;
+  color: var(--cm-text-soft);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.pv-line {
+  min-width: 0;
+  margin: var(--cm-space-2) 0 0;
+  color: var(--cm-text-muted);
+  font-size: 0.8125rem;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+/* Replayer de la partida (página de resultados). */
+.replayer__controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--cm-space-2);
+  margin-top: var(--cm-space-3);
+}
+
+.review-row,
+.history-row {
+  cursor: pointer;
+}
+
+.review-row.is-current,
+.history-row.is-current {
+  outline: 2px solid var(--cm-accent);
+  outline-offset: -2px;
 }
 
 /* Columna que envuelve al panel de resultado en Vision Rush: centra el

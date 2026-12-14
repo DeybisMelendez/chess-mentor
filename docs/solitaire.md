@@ -297,6 +297,30 @@ Una leyenda desplegable (`<details class="legend">`, sin JS) explica estos
 marcadores. Las evaluaciones se muestran desde la perspectiva del usuario
 (positivo = mejor para él).
 
+### Interfaz de entrenamiento (UI/UX)
+
+- **Confirmación antes de juzgar**: al soltar una pieza (o al tocar origen y
+  destino) la jugada se **propone** y aparece un diálogo `<dialog>`
+  (`.confirm-modal`) con Confirmar/Cancelar, en lugar de enviarse al instante.
+  Esc o clic fuera del diálogo equivale a cancelar. Evita que un arrastre
+  accidental cuente.
+- **Línea del motor (PV)**: el panel de resultado muestra, en un `<details>`,
+  la línea esperada tras tu jugada y la mejor línea. El `pv` ya está guardado
+  en `acceptable_moves` y se devuelve en el envío (`user_pv`/`best_pv`). La
+  línea se ajusta al ancho (wrap).
+- **Progreso y apertura**: la cabecera muestra "Jugada N de M" (con
+  `session.total_plies`) y la secuencia de apertura completa (plies 1–15,
+  parseada del `pgn` guardado), que se ajusta en varias líneas.
+- **Navegación de jugadas**: barra `.move-nav` **siempre visible debajo del
+  tablero**, con emojis (`⏮ ◀ ▶ ⏭` y `↩ Volver`). Permite recorrer la
+  **apertura** (plies 1–8), las jugadas realizadas y el turno actual. Al
+  revisar una posición se resalta su fila en la tabla y se dibujan los
+  marcadores de **tu jugada** (ámbar), la **histórica** (verde) y la **mejor**
+  (violeta). En la página de resultados el replayer usa los mismos botones y
+  marcadores.
+- **Precisión**: los resultados muestran una métrica de precisión (0–100)
+  derivada del CPL medio (`accuracy_from_cpl`, curva suave).
+
 La página nunca revela jugadas futuras: solo expone los movimientos ya
 jugados y, tras cada envío, la jugada histórica inmediata y la respuesta del
 rival.

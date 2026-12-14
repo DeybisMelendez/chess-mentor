@@ -9,6 +9,7 @@
 export { Engine, turnFromFen, orientationFromFen } from "./engine.js";
 export { Board } from "./board.js";
 export { highlightMove, clearHighlight, resetTokens } from "./highlight.js";
+export { showMarkers, clearMarkers } from "./markers.js";
 export {
   configureSounds,
   playSound,

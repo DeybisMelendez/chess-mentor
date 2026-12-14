@@ -220,6 +220,8 @@ Respuesta:
     "historical_evaluation_text": "-0.11",
     "best_evaluation_text": "+0.25",
     "mate_note": null,
+    "user_pv": "9. d4 cxd4 10. Nxd4 ...",
+    "best_pv": "9. h3 Nb8 10. d4 ...",
     "reveal": [
       { "ply": 16, "uci": "h2h3", "san": "h3", "kind": "player" },
       { "ply": 17, "uci": "c6b8", "san": "Nb8", "kind": "opponent" }

@@ -16,7 +16,12 @@
             {% if game.year %} · {{ game.year }}{% endif %}
             · Juegas con <strong>{{ user_color_label }}</strong>
         </p>
-        <p id="move-info">Jugada {{ move_number }} · Ply {{ ply }}</p>
+        {% if opening_san %}
+        <p class="muted text-sm opening-context" title="Apertura: {{ opening_san }}">
+            Apertura: {{ opening_san }}
+        </p>
+        {% endif %}
+        <p id="move-info">Jugada {{ move_number }} de {{ total_move_number }} · Ply {{ ply }}</p>
     </header>
 
     <div class="solitaire-actions mb-3">
@@ -40,15 +45,85 @@
         </a>
     </div>
 
+    <dialog id="confirm-modal" class="confirm-modal">
+        <p class="confirm-modal__text">
+            ¿Jugar <strong id="confirm-san"></strong>?
+        </p>
+        <div class="confirm-modal__actions">
+            <button
+                type="button"
+                id="confirm-btn"
+                class="btn btn--primary"
+            >
+                Confirmar
+            </button>
+            <button type="button" id="cancel-btn" class="btn btn--ghost">
+                Cancelar
+            </button>
+        </div>
+    </dialog>
+
     <p id="status" class="text-center"></p>
 
     <div class="puzzle-layout" id="puzzle-layout">
-        {% include "chess/_board.html" with fen=fen orientation=orientation %}
+        <div class="board-column">
+            {% include "chess/_board.html" with fen=fen orientation=orientation %}
+
+            <div id="move-nav" class="move-nav">
+                <button
+                    type="button"
+                    id="nav-first"
+                    class="move-nav__btn"
+                    title="Inicio"
+                    aria-label="Inicio"
+                >
+                    ⏮
+                </button>
+                <button
+                    type="button"
+                    id="nav-prev"
+                    class="move-nav__btn"
+                    title="Anterior"
+                    aria-label="Jugada anterior"
+                >
+                    ◀
+                </button>
+                <span id="nav-info" class="move-nav__info muted text-sm"></span>
+                <button
+                    type="button"
+                    id="nav-next"
+                    class="move-nav__btn"
+                    title="Siguiente"
+                    aria-label="Jugada siguiente"
+                >
+                    ▶
+                </button>
+                <button
+                    type="button"
+                    id="nav-last"
+                    class="move-nav__btn"
+                    title="Final"
+                    aria-label="Final"
+                >
+                    ⏭
+                </button>
+                <button
+                    type="button"
+                    id="nav-live"
+                    class="move-nav__btn move-nav__btn--text hidden"
+                    title="Volver al turno actual"
+                >
+                    ↩ Volver
+                </button>
+            </div>
+        </div>
 
         <div id="result" class="hidden">
             <div id="result-panel" class="result-panel"></div>
         </div>
     </div>
+
+    {{ opening_positions|json_script:"opening-data" }}
 
     <section class="mt-6">
         <h4>Historial</h4>
@@ -86,7 +161,12 @@
                 </thead>
                 <tbody id="history-body">
                     {% for item in history %}
-                    <tr class="{% if item.by_user %}bg-solved{% endif %}">
+                    <tr class="history-row {% if item.by_user %}bg-solved{% endif %}"
+                        data-fen="{{ item.fen }}" data-ply="{{ item.ply }}"
+                        {% if item.historical_move_uci %}data-historical-uci="{{ item.historical_move_uci }}"{% endif %}
+                        {% if item.user_move_uci %}data-user-uci="{{ item.user_move_uci }}"{% endif %}
+                        {% if item.best_move_uci %}data-best-uci="{{ item.best_move_uci }}"{% endif %}
+                        title="Ver esta posición">
                         <td>{{ item.ply }}</td>
                         <td>{% if item.side_to_move == 'w' %}Blancas{% else %}Negras{% endif %}</td>
                         <td>
@@ -166,6 +246,27 @@ document.addEventListener("DOMContentLoaded", () => {
     const continueBtn = document.getElementById("continue-btn");
     const moveInfo = document.getElementById("move-info");
     const historyBody = document.getElementById("history-body");
+    const confirmModal = document.getElementById("confirm-modal");
+    const confirmSan = document.getElementById("confirm-san");
+    const confirmBtn = document.getElementById("confirm-btn");
+    const cancelBtn = document.getElementById("cancel-btn");
+    const navInfo = document.getElementById("nav-info");
+    const navFirst = document.getElementById("nav-first");
+    const navPrev = document.getElementById("nav-prev");
+    const navNext = document.getElementById("nav-next");
+    const navLast = document.getElementById("nav-last");
+    const navLive = document.getElementById("nav-live");
+
+    // Estado de la navegación: apertura + jugadas + turno actual.
+    const openingDataEl = document.getElementById("opening-data");
+    const OPENING = openingDataEl
+        ? JSON.parse(openingDataEl.textContent || "[]")
+        : [];
+    let navigation = [];
+    let reviewIndex = -1;
+    let currentPly = {{ ply }};
+    let liveFen = "{{ fen|escapejs }}";
+    let isFinished = false;
 
     const session = new SolitaireSession({
         board: "#board",
@@ -281,6 +382,21 @@ document.addEventListener("DOMContentLoaded", () => {
         const summary = buildSummary(result);
         const loss = lossText(result);
 
+        const pvLines = [];
+        if (result.user_pv && !result.is_best) {
+            pvLines.push(
+                `<p class="pv-line"><strong>Tu línea:</strong> ${result.user_pv}</p>`,
+            );
+        }
+        if (result.best_pv) {
+            pvLines.push(
+                `<p class="pv-line"><strong>Mejor línea:</strong> ${result.best_pv}</p>`,
+            );
+        }
+        const pvBlock = pvLines.length
+            ? `<details class="pv"><summary>Línea del motor</summary>${pvLines.join("")}</details>`
+            : "";
+
         resultPanel.innerHTML = `
             <h4 class="result-panel__title text-center ${classificationColor(result.classification)}">
                 ${labelText}
@@ -326,7 +442,20 @@ document.addEventListener("DOMContentLoaded", () => {
                     Mejor jugada
                 </span>
             </div>
+
+            ${pvBlock}
+
+            <div class="text-center mt-3">
+                <button type="button" id="continue-inline" class="btn btn--primary">
+                    Continuar
+                </button>
+            </div>
         `;
+
+        const inlineContinue = resultPanel.querySelector("#continue-inline");
+        if (inlineContinue) {
+            inlineContinue.addEventListener("click", doContinue);
+        }
     }
 
     /**
@@ -474,9 +603,20 @@ document.addEventListener("DOMContentLoaded", () => {
         if (empty) empty.remove();
 
         const row = document.createElement("tr");
+        row.classList.add("history-row");
         if (item.byUser) {
             row.classList.add("bg-solved");
         }
+        if (item.fen) {
+            row.dataset.fen = item.fen;
+            row.title = "Ver esta posición";
+        }
+        if (item.ply !== undefined && item.ply !== null) {
+            row.dataset.ply = item.ply;
+        }
+        if (item.historicalUci) row.dataset.historicalUci = item.historicalUci;
+        if (item.userUci) row.dataset.userUci = item.userUci;
+        if (item.bestUci) row.dataset.bestUci = item.bestUci;
         row.innerHTML = `
             <td>${item.ply}</td>
             <td>${item.colorLabel}</td>
@@ -492,10 +632,16 @@ document.addEventListener("DOMContentLoaded", () => {
      * Refleja en el historial la jugada enviada y la respuesta del rival.
      *
      * @param {object} result
+     * @param {string} [preRevealFen] - FEN de la posición antes del revelado.
+     * @param {string} [userUci] - Jugada del usuario (UCI).
      */
-    function appendHistory(result) {
+    function appendHistory(result, preRevealFen, userUci) {
         addHistoryRow({
             ply: result.ply,
+            fen: preRevealFen || null,
+            historicalUci: result.historical_move_uci || null,
+            userUci: userUci || null,
+            bestUci: result.best_move_uci || null,
             colorLabel: USER_COLOR_LABEL,
             userSan: result.user_move_san,
             userEval: result.user_evaluation_text,
@@ -519,6 +665,8 @@ document.addEventListener("DOMContentLoaded", () => {
             .forEach((move) => {
                 addHistoryRow({
                     ply: move.ply,
+                    fen: move.fen || null,
+                    historicalUci: move.uci || null,
                     colorLabel: OPPONENT_COLOR_LABEL,
                     userSan: null,
                     userEval: null,
@@ -529,6 +677,106 @@ document.addEventListener("DOMContentLoaded", () => {
                     byUser: false,
                 });
             });
+    }
+
+    /** SAN de una fila del historial (jugada del usuario o histórica). */
+    function rowSan(row) {
+        const user = row.querySelector("td:nth-child(3) strong");
+        const historical = row.querySelector("td:nth-child(4) strong");
+        return (
+            (user && user.textContent) ||
+            (historical && historical.textContent) ||
+            ""
+        );
+    }
+
+    /**
+     * Reconstruye la navegación: apertura + jugadas + posición en vivo.
+     *
+     * La última entrada es el turno actual (o el final), que no está en
+     * revisión.
+     */
+    function buildNavigation() {
+        const opening = OPENING.map((position) => ({
+            ply: position.ply,
+            fen: position.fen,
+            historicalUci: position.historical_uci,
+            userUci: null,
+            bestUci: null,
+            label: `Ply ${position.ply} · ${position.historical_san}`,
+            row: null,
+        }));
+
+        const played = Array.from(
+            historyBody.querySelectorAll(".history-row"),
+        ).map((row) => ({
+            ply: Number(row.dataset.ply),
+            fen: row.dataset.fen || null,
+            historicalUci: row.dataset.historicalUci || null,
+            userUci: row.dataset.userUci || null,
+            bestUci: row.dataset.bestUci || null,
+            label: `Ply ${row.dataset.ply} · ${rowSan(row)}`,
+            row,
+        }));
+
+        const current = {
+            ply: currentPly,
+            fen: liveFen,
+            historicalUci: null,
+            userUci: null,
+            bestUci: null,
+            label: isFinished ? "Final" : "Turno actual",
+            row: null,
+        };
+
+        navigation = [...opening, ...played, current];
+    }
+
+    /** Marcadores: jugada del usuario, histórica y mejor. */
+    function reviewMarkers(entry) {
+        const markers = [];
+        const user = uciToSquares(entry.userUci);
+        if (user) markers.push({ ...user, kind: "player" });
+        const historical = uciToSquares(entry.historicalUci);
+        if (historical) markers.push({ ...historical, kind: "historical" });
+        const best = uciToSquares(entry.bestUci);
+        if (best) markers.push({ ...best, kind: "best" });
+        return markers;
+    }
+
+    /** Actualiza el estado habilitado/deshabilitado de los botones. */
+    function updateNavButtons() {
+        const last = navigation.length - 1;
+        navFirst.disabled = reviewIndex <= 0;
+        navPrev.disabled = reviewIndex <= 0;
+        navNext.disabled = reviewIndex >= last;
+        navLast.disabled = reviewIndex >= last;
+    }
+
+    /** Muestra la posición del índice dado (o vuelve al turno actual). */
+    function showNav(index) {
+        if (!navigation.length) return;
+        reviewIndex = Math.max(0, Math.min(navigation.length - 1, index));
+        const entry = navigation[reviewIndex];
+        const isLive = reviewIndex === navigation.length - 1;
+
+        if (isLive) {
+            session.exitReview();
+            session.clearMarkers();
+            navLive.classList.add("hidden");
+        } else {
+            if (entry.fen) session.enterReview(entry.fen);
+            session.showMarkers(reviewMarkers(entry));
+            navLive.classList.remove("hidden");
+        }
+
+        document
+            .querySelectorAll("#history-body .history-row.is-current")
+            .forEach((row) => row.classList.remove("is-current"));
+        if (entry.row) entry.row.classList.add("is-current");
+
+        if (navInfo) navInfo.textContent = entry.label;
+        updateNavButtons();
     }
 
     /**
@@ -575,6 +823,7 @@ document.addEventListener("DOMContentLoaded", () => {
                     next_position_id: result.next_position_id,
                     results_url: data.results_url,
                     result: result,
+                    userUci: uci,
                 };
 
                 continueBtn.textContent =
@@ -587,12 +836,13 @@ document.addEventListener("DOMContentLoaded", () => {
             });
     }
 
-    continueBtn.addEventListener("click", async () => {
+    async function doContinue() {
         if (!pending) return;
 
         const data = pending;
         pending = null;
         continueBtn.classList.add("hidden");
+        closeModal();
 
         // Oculta la evaluación anterior para que no se mezcle con el nuevo
         // turno mientras se revela la jugada.
@@ -600,7 +850,7 @@ document.addEventListener("DOMContentLoaded", () => {
         resultPanel.innerHTML = "";
         layout.classList.remove("has-result");
 
-        appendHistory(data.result);
+        appendHistory(data.result, session.fen(), data.userUci);
         session.clearMarkers();
         await session.applyReveal(
             data.reveal,
@@ -608,13 +858,16 @@ document.addEventListener("DOMContentLoaded", () => {
             data.finished,
         );
 
+        liveFen = session.fen();
         if (data.finished) {
+            isFinished = true;
             finishBtn.href = data.results_url;
             finishBtn.classList.remove("hidden");
             if (moveInfo) {
                 moveInfo.textContent = "Partida terminada";
             }
         } else {
+            currentPly = data.next_ply;
             currentPositionId = data.next_position_id;
             if (moveInfo) {
                 const moveNumber = Math.floor(data.next_ply / 2) + 1;
@@ -622,11 +875,79 @@ document.addEventListener("DOMContentLoaded", () => {
                     `Jugada ${moveNumber} · Ply ${data.next_ply}`;
             }
         }
+
+        buildNavigation();
+        showNav(navigation.length - 1);
+    }
+
+    continueBtn.addEventListener("click", doContinue);
+
+    /** Cierra el diálogo de confirmación si está abierto. */
+    function closeModal() {
+        if (confirmModal.open) confirmModal.close();
+    }
+
+    // Confirmación antes de juzgar: pop-up con la jugada propuesta.
+    session.on("propose", ({ san }) => {
+        confirmSan.textContent = san;
+        if (typeof confirmModal.showModal === "function") {
+            confirmModal.showModal();
+        } else {
+            confirmModal.setAttribute("open", "");
+        }
     });
+
+    confirmBtn.addEventListener("click", () => {
+        closeModal();
+        session.confirmMove();
+    });
+
+    cancelBtn.addEventListener("click", () => {
+        closeModal();
+        session.cancelMove();
+    });
+
+    // Esc o clic fuera del diálogo equivalen a cancelar.
+    confirmModal.addEventListener("cancel", () => {
+        session.cancelMove();
+    });
+
+    confirmModal.addEventListener("click", (event) => {
+        if (event.target !== confirmModal) return;
+        const rect = confirmModal.getBoundingClientRect();
+        const outside =
+            event.clientX < rect.left ||
+            event.clientX > rect.right ||
+            event.clientY < rect.top ||
+            event.clientY > rect.bottom;
+        if (outside) {
+            closeModal();
+            session.cancelMove();
+        }
+    });
+
+    // Navegación: clic en una fila del historial muestra esa posición.
+    historyBody.addEventListener("click", (event) => {
+        const row = event.target.closest(".history-row");
+        if (!row) return;
+        const index = navigation.findIndex((item) => item.row === row);
+        if (index >= 0) showNav(index);
+    });
+
+    navFirst.addEventListener("click", () => showNav(0));
+    navPrev.addEventListener("click", () => showNav(reviewIndex - 1));
+    navNext.addEventListener("click", () => showNav(reviewIndex + 1));
+    navLast.addEventListener("click", () =>
+        showNav(navigation.length - 1),
+    );
+    navLive.addEventListener("click", () => showNav(navigation.length - 1));
 
     session.on("guess", ({ uci }) => submitGuess(uci));
 
     session.start();
+
+    buildNavigation();
+    showNav(navigation.length - 1);
 });
 </script>
 {% endblock %}

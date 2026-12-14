@@ -7,9 +7,12 @@ preparada, clasificarlas y avanzar por la línea histórica de la partida.
 El servidor NO ejecuta Stockfish: solo consulta ``solitaire_games.sqlite3``.
 """
 
+import io
+import math
 import random
 
 import chess
+import chess.pgn
 from django.utils import timezone
 
 from .models import SolitaireAttempt, SolitaireSession
@@ -176,6 +179,85 @@ def _eval_text(cp, sign=1):
     return format_evaluation(cp * sign)
 
 
+def _opening_san(pgn_text, max_plies=START_PLY):
+    """
+    Secuencia SAN de las jugadas previas al inicio del entrenamiento.
+
+    Da contexto de cómo se llegó a la posición inicial (apertura).
+    """
+    if not pgn_text:
+        return ""
+    try:
+        game = chess.pgn.read_game(io.StringIO(pgn_text))
+    except (ValueError, AssertionError):
+        return ""
+    if game is None:
+        return ""
+
+    moves = []
+    for index, move in enumerate(game.mainline_moves()):
+        if index >= max_plies:
+            break
+        moves.append(move)
+    if not moves:
+        return ""
+    try:
+        return game.board().variation_san(moves)
+    except (ValueError, AssertionError):
+        return ""
+
+
+def _opening_positions(pgn_text, max_plies=START_PLY):
+    """
+    Posiciones de la apertura (plies 0..max_plies-1) para navegarlas.
+
+    Cada entrada es la posición *antes* de la jugada de ese ply, más la
+    jugada histórica que se jugó. Permite recorrer los movimientos iniciales
+    en el tablero.
+    """
+    if not pgn_text:
+        return []
+    try:
+        game = chess.pgn.read_game(io.StringIO(pgn_text))
+    except (ValueError, AssertionError):
+        return []
+    if game is None:
+        return []
+
+    board = game.board()
+    positions = []
+    for index, move in enumerate(game.mainline_moves()):
+        if index >= max_plies:
+            break
+        try:
+            san = board.san(move)
+        except (ValueError, AssertionError):
+            break
+        positions.append(
+            {
+                "ply": index,
+                "fen": board.fen(),
+                "historical_uci": move.uci(),
+                "historical_san": san,
+            }
+        )
+        board.push(move)
+    return positions
+
+
+def accuracy_from_cpl(cpl):
+    """
+    Precisión (0–100) estimada a partir del CPL de una jugada.
+
+    Curva suave: CPL 0 → 100, 25 → 81, 50 → 66, 100 → 43, 300 → 8.
+    Devuelve ``None`` si no hay CPL.
+    """
+    if cpl is None:
+        return None
+    value = 100.0 * math.exp(-float(cpl) / 120.0)
+    return max(0.0, min(100.0, value))
+
+
 def build_history(session, positions, attempts_by_ply, db):
     """
     Construye las filas del historial con las tres jugadas y sus
@@ -197,19 +279,23 @@ def build_history(session, positions, attempts_by_ply, db):
 
         item = {
             "ply": row["ply"],
+            "fen": row["fen"],
             "side_to_move": side,
             "by_user": side == user_color,
             "historical_san": row["historical_move_san"],
+            "historical_move_uci": row["historical_move_uci"],
             "historical_eval": _eval_text(
                 row["historical_evaluation"], sign
             ),
             "best_san": _safe_san(row["fen"], row["best_move_uci"]),
             "best_eval": _eval_text(row["evaluation_before"], sign),
+            "best_move_uci": row["best_move_uci"],
         }
 
         attempt = attempts_by_ply.get(row["ply"])
         if attempt is not None:
             acceptable = db.get_acceptable_moves(row["id"])
+            item["user_move_uci"] = attempt.move_uci
             evaluation = evaluate_move(row, acceptable, attempt.move_uci)
             item["user_san"] = _safe_san(row["fen"], attempt.move_uci)
             item["user_eval"] = _eval_text(
@@ -276,6 +362,9 @@ def build_page_context(session, db=None):
         ),
         "history": history,
         "total_plies": session.total_plies,
+        "total_move_number": session.total_plies // 2,
+        "opening_san": _opening_san(game.get("pgn", "")),
+        "opening_positions": _opening_positions(game.get("pgn", "")),
         "moves_made": session.moves_made,
     }
 
@@ -330,6 +419,12 @@ def process_guess(session, position_id, move_uci):
     acceptable = db.get_acceptable_moves(position["id"])
     evaluation = evaluate_move(position, acceptable, move_uci)
 
+    acceptable_by_uci = {item["move_uci"]: item for item in acceptable}
+    user_pv = acceptable_by_uci.get(move_uci, {}).get("pv", "")
+    best_pv = acceptable_by_uci.get(
+        position["best_move_uci"], {}
+    ).get("pv", "")
+
     # Solo se persiste la jugada; el resto se recalcula al ver la sesión.
     SolitaireAttempt.objects.create(
         session=session,
@@ -341,6 +436,7 @@ def process_guess(session, position_id, move_uci):
     reveal = [
         {
             "ply": position["ply"],
+            "fen": position["fen"],
             "uci": historical_uci,
             "san": position["historical_move_san"],
             "kind": "player",
@@ -354,6 +450,7 @@ def process_guess(session, position_id, move_uci):
             reveal.append(
                 {
                     "ply": opponent["ply"],
+                    "fen": opponent["fen"],
                     "uci": opponent["historical_move_uci"],
                     "san": opponent["historical_move_san"],
                     "kind": "opponent",
@@ -415,6 +512,8 @@ def process_guess(session, position_id, move_uci):
         "mate_note": mate_note(
             position["evaluation_before"], evaluation["user_evaluation"]
         ),
+        "user_pv": user_pv,
+        "best_pv": best_pv,
         "reveal": reveal,
         "finished": finished,
         "next_fen": next_position["fen"] if next_position else None,
@@ -469,6 +568,14 @@ def session_stats(session, rows=None, db=None):
     historical = sum(1 for row in by_user if row["is_historical"])
     cpls = [row["cpl"] for row in by_user if row["cpl"] is not None]
     avg_cpl = round(sum(cpls) / len(cpls), 1) if cpls else None
+    accuracies = [
+        accuracy_from_cpl(row["cpl"])
+        for row in by_user
+        if row["cpl"] is not None
+    ]
+    accuracy = (
+        round(sum(accuracies) / len(accuracies), 1) if accuracies else None
+    )
 
     return {
         "total": total,
@@ -482,5 +589,6 @@ def session_stats(session, rows=None, db=None):
             round(historical / total * 100, 1) if total else 0
         ),
         "avg_cpl": avg_cpl,
+        "accuracy": accuracy,
         "blunder_label": "Error grave",
     }

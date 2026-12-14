@@ -14,6 +14,8 @@ Parametros:
   <chess-board
     id="{{ board_id|default:'board' }}"
     position="{{ fen }}"
+    tabindex="0"
+    aria-label="Tablero de ajedrez"
     {% if orientation %}orientation="{{ orientation }}"{% endif %}
     {% if draggable is not False %}draggable-pieces{% endif %}>
   </chess-board>

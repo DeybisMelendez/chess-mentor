@@ -14,75 +14,13 @@ import { Engine } from "./engine.js";
 import { Board } from "./board.js";
 import { getPromotionPiece } from "./promotion.js";
 import { playSound, soundKindForMove, unlockAudio } from "./sound.js";
+import {
+  showMarkers as renderMarkers,
+  clearMarkers as clearBoardMarkers,
+} from "./markers.js";
 
 /** Retraso entre movimientos del revelado, en milisegundos. */
 const REVEAL_DELAY = 650;
-
-/**
- * Convierte un color hex (#rrggbb o #rgb) a rgba con el alfa indicado.
- *
- * @param {string} hex
- * @param {number} alpha
- * @returns {string}
- */
-function hexToRgba(hex, alpha) {
-  let value = String(hex || "").replace("#", "").trim();
-  if (value.length === 3) {
-    value = value
-      .split("")
-      .map((char) => char + char)
-      .join("");
-  }
-  if (value.length !== 6) {
-    return `rgba(255, 255, 255, ${alpha})`;
-  }
-  const r = parseInt(value.slice(0, 2), 16);
-  const g = parseInt(value.slice(2, 4), 16);
-  const b = parseInt(value.slice(4, 6), 16);
-  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
-}
-
-/**
- * Promedia una lista de colores hex y devuelve otro hex.
- *
- * Se usa para el relleno de las casillas donde coinciden varias jugadas.
- *
- * @param {string[]} colors
- * @returns {string}
- */
-function mixColor(colors) {
-  const parsed = colors
-    .map((color) => String(color || "").replace("#", "").trim())
-    .map((value) =>
-      value.length === 3
-        ? value
-            .split("")
-            .map((char) => char + char)
-            .join("")
-        : value,
-    )
-    .filter((value) => value.length === 6);
-
-  if (parsed.length === 0) {
-    return "#ffffff";
-  }
-
-  let r = 0;
-  let g = 0;
-  let b = 0;
-  for (const value of parsed) {
-    r += parseInt(value.slice(0, 2), 16);
-    g += parseInt(value.slice(2, 4), 16);
-    b += parseInt(value.slice(4, 6), 16);
-  }
-
-  const count = parsed.length;
-  const toHex = (channel) =>
-    Math.round(channel / count)
-      .toString(16)
-      .padStart(2, "0");
-  return `#${toHex(r)}${toHex(g)}${toHex(b)}`;
-}
 
 export class SolitaireSession {
   /**
@@ -112,6 +50,15 @@ export class SolitaireSession {
 
     /** La partida terminó. */
     this.finished = false;
+
+    /** Jugada propuesta a la espera de confirmación. */
+    this._pending = null;
+
+    /** Modo revisión: muestra una posición anterior sin permitir jugar. */
+    this.reviewing = false;
+
+    /** FEN de la posición en juego, guardada al entrar en revisión. */
+    this._liveFen = null;
 
     /** Escuchadores de eventos. */
     this._listeners = {};
@@ -162,105 +109,65 @@ export class SolitaireSession {
     this.updateTurn();
   }
 
+  /** @returns {string} FEN de la posición en juego (no de revisión). */
+  fen() {
+    return this.engine.fen();
+  }
+
+  /** Confirma la jugada propuesta: la envía al servidor. */
+  confirmMove() {
+    if (!this._pending) return;
+    const guess = this._pending;
+    this._pending = null;
+    if (this.turnEl) {
+      this.turnEl.textContent = "Revisa el resultado y pulsa Continuar";
+    }
+    this._emit("guess", guess);
+  }
+
+  /** Descarta la jugada propuesta y vuelve a habilitar el tablero. */
+  cancelMove() {
+    if (!this._pending) return;
+    this._pending = null;
+    this.locked = false;
+    this.updateTurn();
+    this.setStatus("Encuentra la mejor continuación");
+  }
+
+  /** Muestra una posición anterior en modo revisión (sin jugar). */
+  enterReview(fen) {
+    if (!this.reviewing) {
+      this._liveFen = this.engine.fen();
+      this.reviewing = true;
+    }
+    this.board.setPosition(fen, false);
+    this.setStatus("Revisando una jugada anterior");
+    if (this.turnEl) {
+      this.turnEl.textContent = "Revisando";
+    }
+  }
+
+  /** Vuelve a la posición en juego y sale del modo revisión. */
+  exitReview() {
+    if (!this.reviewing) return;
+    this.reviewing = false;
+    this.board.setPosition(this._liveFen, false);
+    this.setStatus("Encuentra la mejor continuación");
+    this.updateTurn();
+  }
+
   /**
    * Marca varias jugadas sobre el tablero.
-   *
-   * El bloque de estilos se escribe directamente (sin depender de otros
-   * modulos) para que el marcado funcione aunque el navegador conserve en
-   * cache versiones antiguas de `board.js` o `highlight.js`.
    *
    * @param {Array<{from: string, to: string, kind: string}>} markers
    */
   showMarkers(markers) {
-    const styles = getComputedStyle(this.board.element);
-    const colors = {
-      player:
-        styles.getPropertyValue("--cm-move-player").trim() || "#ffc107",
-      opponent:
-        styles.getPropertyValue("--cm-move-opponent").trim() || "#2196f3",
-      historical:
-        styles.getPropertyValue("--cm-move-historical").trim() || "#3fb950",
-      best:
-        styles.getPropertyValue("--cm-move-best").trim() || "#a855f7",
-    };
-
-    // Agrupa los colores por casilla. Asi, cuando dos o tres jugadas
-    // comparten origen o destino, no se pisan: se dibujan anillos
-    // concentricos, uno por color.
-    const colorsBySquare = new Map();
-    for (const marker of markers || []) {
-      if (!marker || !marker.from || !marker.to) continue;
-      const color = colors[marker.kind];
-      if (!color) continue;
-      for (const square of [marker.from, marker.to]) {
-        if (!colorsBySquare.has(square)) {
-          colorsBySquare.set(square, []);
-        }
-        const squareColors = colorsBySquare.get(square);
-        if (!squareColors.includes(color)) {
-          squareColors.push(color);
-        }
-      }
-    }
-
-    const rules = [];
-    for (const [square, squareColors] of colorsBySquare) {
-      rules.push(this._squareRule(square, squareColors));
-    }
-
-    this._styleElement().textContent = rules.join("\n");
-  }
-
-  /**
-   * Regla CSS de una casilla.
-   *
-   * Con un solo color mantiene el resaltado clasico (anillo + relleno). Con
-   * varios colores dibuja anillos concentricos (uno por color) sobre un
-   * relleno mezclado, para que ninguno tape a otro.
-   *
-   * @param {string} square
-   * @param {string[]} squareColors
-   * @returns {string}
-   */
-  _squareRule(square, squareColors) {
-    if (squareColors.length === 1) {
-      const color = squareColors[0];
-      return `
-        chess-board::part(${square}) {
-          box-shadow: inset 0 0 0 4px ${color}, inset 0 0 0 999px ${hexToRgba(color, 0.2)};
-        }
-      `;
-    }
-
-    const rings = [];
-    squareColors.forEach((color, index) => {
-      rings.push(`inset 0 0 0 ${4 + index * 3}px ${color}`);
-    });
-    const fill = hexToRgba(mixColor(squareColors), 0.18);
-    rings.push(`inset 0 0 0 999px ${fill}`);
-
-    return `
-      chess-board::part(${square}) {
-        box-shadow: ${rings.join(", ")};
-      }
-    `;
+    renderMarkers(this.board.element, markers);
   }
 
   /** Limpia las marcas del tablero. */
   clearMarkers() {
-    this._styleElement().textContent = "";
-  }
-
-  /** Devuelve (creando si hace falta) la etiqueta `<style>` de resaltado. */
-  _styleElement() {
-    const STYLE_ID = "cm-board-highlight-style";
-    let styleEl = document.getElementById(STYLE_ID);
-    if (!styleEl) {
-      styleEl = document.createElement("style");
-      styleEl.id = STYLE_ID;
-      document.head.appendChild(styleEl);
-    }
-    return styleEl;
+    clearBoardMarkers();
   }
 
   /* ------------------------------------------------------------------
@@ -272,6 +179,8 @@ export class SolitaireSession {
 
     this.board.on("drag-start", (event) => this._handleDragStart(event));
     this.board.on("drop", (event) => this._handleDrop(event));
+    this.board.enableTapToMove();
+    this.board.focus();
 
     if (this.engine.isGameOver()) {
       this.finished = true;
@@ -286,7 +195,12 @@ export class SolitaireSession {
   _handleDragStart(event) {
     unlockAudio();
 
-    if (this.locked || this.finished || this.engine.isGameOver()) {
+    if (
+      this.locked ||
+      this.finished ||
+      this.reviewing ||
+      this.engine.isGameOver()
+    ) {
       event.preventDefault();
       return;
     }
@@ -304,9 +218,16 @@ export class SolitaireSession {
   _handleDrop(event) {
     const { source, target, setAction } = event.detail;
 
+    // Un toque sobre la misma casilla (tap) no es una jugada.
+    if (source === target) {
+      setAction("snapback");
+      return;
+    }
+
     if (
       this.locked ||
       this.finished ||
+      this.reviewing ||
       this.engine.isGameOver() ||
       this.engine.turn() !== this.userTurn
     ) {
@@ -334,10 +255,11 @@ export class SolitaireSession {
     setAction("snapback");
 
     this.locked = true;
+    this._pending = { uci, san, from, to };
     if (this.turnEl) {
-      this.turnEl.textContent = "Revisa tu jugada y pulsa Continuar";
+      this.turnEl.textContent = "Confirma tu jugada";
     }
-    this._emit("guess", { uci, san, from, to });
+    this._emit("propose", { uci, san, from, to });
   }
 
   /* ------------------------------------------------------------------

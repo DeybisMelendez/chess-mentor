@@ -300,6 +300,23 @@ def solitaire_results(request, session_id):
     rows = build_history(session, positions, attempts_by_ply, db)
     stats = session_stats(session, rows=rows, db=db)
 
+    # Datos para el replayer: cada posición con su FEN y la jugada que la
+    # alcanzó. Se serializa en el template con json_script.
+    review_data = [
+        {
+            "ply": row["ply"],
+            "fen": row["fen"],
+            "san": row.get("user_san") or row["historical_san"],
+            "classification": row.get("classification"),
+            "label": row.get("classification_label"),
+            "user_uci": row.get("user_move_uci"),
+            "historical_uci": row.get("historical_move_uci"),
+            "best_uci": row.get("best_move_uci"),
+            "by_user": row["by_user"],
+        }
+        for row in rows
+    ]
+
     classification_rows = [
         ("excellent", "Excelente", stats["counts"]["excellent"]),
         ("very_good", "Muy buena", stats["counts"]["very_good"]),
@@ -322,6 +339,10 @@ def solitaire_results(request, session_id):
             "game": game,
             "stats": stats,
             "rows": rows,
+            "review_data": review_data,
+            "orientation": (
+                "white" if session.user_color == "w" else "black"
+            ),
             "classification_rows": classification_rows,
         },
     )

@@ -61,6 +61,18 @@ estilo vive en `static/style.css` (design system) y `static/drawer.css`
   añadieron al componente `.badge`.
 - `.legend` es la leyenda desplegable del historial (`<details>`/`<summary>`,
   sin JS) que explica esos marcadores al hacer clic.
+- `.confirm-modal` es el diálogo nativo `<dialog>` de confirmación de la
+  jugada propuesta (con `::backdrop`). `.board-column` envuelve el tablero y la
+  barra de navegación; `.move-nav` es la barra **siempre visible** bajo el
+  tablero, con botones emoji (`⏮ ◀ ▶ ⏭` y `↩ Volver`) en `.move-nav__btn` y
+  el indicador en `.move-nav__info`. `.pv` es el bloque desplegable de la línea
+  del motor (con wrap). `.opening-context` es la línea de apertura, que se
+  ajusta en varias líneas. `.replayer__controls` agrupa los botones del
+  replayer de resultados y `.review-row.is-current` / `.history-row.is-current`
+  resaltan la jugada en revisión.
+- `markers.js` es un módulo compartido (`showMarkers`/`clearMarkers`) que
+  dibuja los marcadores de colores sobre el tablero; lo usan
+  `SolitaireSession` y el replayer de resultados.
 
 ## Tablero de ajedrez
 
@@ -75,6 +87,13 @@ de Chessboard.js con etiqueta HTML personalizada) y **ChessJS** para la lógica.
   corrige con `chess-board::part(board)`.
 - El tamaño interno lo calcula la librería a partir del `offsetWidth` del host,
   así que el `aspect-ratio` del host no manda.
+- El ancho del tablero se limita a `min(560px, 100%, calc(100dvh - 10%))`:
+  así se encaja al ancho de la columna y al alto útil del viewport (es
+  cuadrado), de modo que se ve completo en cualquier pantalla.
+- El `<chess-board>` de `_board.html` es enfocable (`tabindex="0"`) y los
+  modos con sesión (`PuzzleSession` y `SolitaireSession`) lo enfocan al cargar
+  (`Board.focus()` con `preventScroll`). `chess-board:focus` muestra siempre el
+  anillo de acento.
 - El resaltado de jugadas usa `--cm-move-player` (jugada del usuario),
   `--cm-move-opponent` (jugada del rival), `--cm-move-historical` (jugada del
   GM) y `--cm-move-best` (mejor de Stockfish). El JS lee esos valores con
@@ -95,6 +114,13 @@ de Chessboard.js con etiqueta HTML personalizada) y **ChessJS** para la lógica.
 - Los scripts de integración están en `static/js/chess/`: `board.js`,
   `engine.js`, `highlight.js`, `index.js`, `promotion.js`,
   `puzzle-session.js`, `solitaire-session.js`, `sound.js`.
+- `board.js` implementa el **tap-to-move** (`enableTapToMove`): detecta un
+  toque sobre una casilla (sin desplazamiento), lo valida con un `drag-start`
+  sintético y ejecuta la jugada con un `drop` sintético, reutilizando el mismo
+  contrato que el arrastre. Lo activan `PuzzleSession` y `SolitaireSession`,
+  así que está disponible en **ciclo semanal, entrenamiento libre, Blitz
+  Tactics y Chess Solitaire**. Vision Rush (tablero de percepción) y Análisis
+  (tablero de armado con piezas de repuesto) no lo usan.
 - `solitaire-session.js` implementa el flujo "propón y revela" de Chess
   Solitaire: el usuario propone una jugada, el servidor la clasifica, se
   marcan las tres jugadas y el avance se hace con el botón **Continuar**
