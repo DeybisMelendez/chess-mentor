@@ -272,6 +272,11 @@ class PuzzleAttempt(models.Model):
         default=False,
         help_text="Si fue un puzzle reintentado"
     )
+    time_taken = models.PositiveIntegerField(
+        null=True,
+        blank=True,
+        help_text="Tiempo empleado en resolver el puzzle (segundos)"
+    )
 
     class Meta:
         indexes = [
@@ -317,6 +322,11 @@ class FreePuzzleAttempt(models.Model):
     )
     rating_max = models.PositiveIntegerField(
         help_text="Rating máximo del rango de dificultad"
+    )
+    time_taken = models.PositiveIntegerField(
+        null=True,
+        blank=True,
+        help_text="Tiempo empleado en resolver el puzzle (segundos)"
     )
     created_at = models.DateTimeField(auto_now_add=True)
 
@@ -777,6 +787,11 @@ class SolitaireAttempt(models.Model):
         help_text="Ply de la posición en la que se jugó"
     )
     move_uci = models.CharField(max_length=10)
+    time_taken = models.PositiveIntegerField(
+        null=True,
+        blank=True,
+        help_text="Tiempo empleado en elegir la jugada (segundos)"
+    )
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:

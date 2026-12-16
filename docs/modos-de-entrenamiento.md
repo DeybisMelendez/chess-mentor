@@ -27,7 +27,8 @@ El puzzle elegido se guarda como `ActiveExercise`.
 ### Envío del resultado (`submit_puzzle`)
 
 - Valida que el puzzle enviado coincide con el `ActiveExercise`.
-- Registra el intento en `PuzzleAttempt` (`mode="cycle"`).
+- Registra el intento en `PuzzleAttempt` (`mode="cycle"`), incluido el
+  `time_taken` (segundos) medido en el navegador.
 - Actualiza el Elo global y el Elo de cada tema del puzzle.
 - Gestiona `RetryPuzzle` (se borra si se resuelve; se incrementa si se falla).
 - Si se resuelve, incrementa `completed_puzzles` del ciclo.
@@ -51,6 +52,9 @@ Modo contrarreloj inspirado en Puzzle Rush/Puzzle Storm.
 - La sesión termina al llegar a 3 fallos, agotar el tiempo o acabar los puzzles.
 - Cada intento actualiza el Elo global y por tema (igual que el ciclo) y se
   registra también en `PuzzleAttempt` con `mode="blitz"`.
+- El tiempo de cada puzzle se muestra en vivo y se guarda en
+  `BlitzTacticsAttempt.time_taken`; los resultados muestran el tiempo medio por
+  puzzle.
 - Pantallas: inicio, puzzle, resultados.
 
 ## 3. Vision Rush
@@ -70,8 +74,10 @@ vuelo, sin depender de la base de puzzles.
   pocas piezas; los últimos incluyen todas las piezas.
 - `máximo 3` fallos; la sesión también termina al resolver todos los
   ejercicios.
-- Se guardan tiempos de memorización y respuesta por intento.
-- Pantallas: inicio, ejercicio, resultados (con promedios de tiempos).
+- Se guardan tiempos de memorización y respuesta por intento, y se muestran
+  **contadores en vivo** (en segundos) durante la memorización y la respuesta.
+- Pantallas: inicio, ejercicio, resultados (con promedios de memorización,
+  respuesta y tiempo total).
 
 ## 4. Entrenamiento libre
 
@@ -91,8 +97,8 @@ Práctica sin presión: **no afecta Elo, `ThemeElo` ni el ciclo**.
 
 - `free_training_new` crea un `FreeActiveExercise` con el puzzle elegido.
 - Al enviar un resultado (`free_training_submit`) se registra en
-  `FreePuzzleAttempt`. Se puede **reintentar** el mismo puzzle o pedir otro del
-  mismo tema y dificultad.
+  `FreePuzzleAttempt`, incluido el `time_taken` (segundos). Se puede
+  **reintentar** el mismo puzzle o pedir otro del mismo tema y dificultad.
 - `free_training_skip` descarta el puzzle actual (no cuenta como fallo).
 - `free_training_puzzle_detail` permite abrir un puzzle concreto por URL
   (`/free/puzzle/<puzzle_id>/`) para compartirlo.
@@ -126,12 +132,15 @@ alternativas de Stockfish y con la jugada histórica.
 - Una jugada no registrada se muestra como "No recomendada por el motor", sin
   afirmar que sea mala en términos absolutos.
 - No modifica el Elo global ni por tema. Tiene estadísticas propias (jugadas
-  aceptables, coincidencias con el GM, CPL medio y clasificaciones).
+  aceptables, coincidencias con el GM, CPL medio, tiempo medio por jugada y
+  clasificaciones). El tiempo de cada jugada se muestra en vivo y se guarda en
+  `SolitaireAttempt.time_taken`.
 
 ## Historial y progreso
 
 - **`puzzle_history`**: por ciclo, con estadísticas y paginación de los puzzles
   del ciclo, sesiones de Blitz, de Vision Rush y del entrenamiento libre.
+  Incluye columna de tiempo por intento y tiempo medio por modo.
 - **`theme_overview`**: todas las categorías con sus temas y el Elo del usuario.
 - **`elo_progress`**: series históricas de Elo (global y por tema) a partir de
   `EloSnapshot`, con rangos de 7, 30, 90 días y 1 año.

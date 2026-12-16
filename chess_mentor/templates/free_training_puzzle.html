@@ -19,6 +19,7 @@
                 Tema: <strong>Cualquiera</strong>
             {% endif %}
             | Rating del puzzle: <strong>{{ puzzle.rating }}</strong>
+            | ⏱ <strong><span id="timer">0</span>s</strong>
         </p>
         <p class="muted text-sm" >
             Dificultad: {{ rating_min }} - {{ rating_max }} (no afecta Elo)
@@ -88,6 +89,14 @@ document.addEventListener("DOMContentLoaded", () => {
     const resultBox = document.getElementById("result");
     const resultMsg = document.getElementById("result-msg");
     const layout = document.getElementById("puzzle-layout");
+    const timerEl = document.getElementById("timer");
+
+    const startTime = Date.now();
+    const timerInterval = setInterval(() => {
+        if (timerEl) {
+            timerEl.textContent = Math.floor((Date.now() - startTime) / 1000);
+        }
+    }, 1000);
 
     const session = new PuzzleSession({
         board: "#board",
@@ -133,6 +142,8 @@ document.addEventListener("DOMContentLoaded", () => {
      */
     function submit(solved, retry = false) {
         session.markSubmitted(solved);
+        clearInterval(timerInterval);
+        const timeTaken = Math.floor((Date.now() - startTime) / 1000);
 
         fetch(SUBMIT_URL, {
             method: "POST",
@@ -144,6 +155,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 puzzle_id: PUZZLE_ID,
                 solved: solved,
                 retry: retry,
+                time_taken: timeTaken,
             }),
         })
             .then((res) => res.json())

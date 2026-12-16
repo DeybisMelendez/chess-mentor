@@ -239,11 +239,20 @@ def solitaire_submit(request):
             status=400,
         )
 
+    raw_time = data.get("time_taken")
+    try:
+        time_taken = (
+            max(0, int(float(raw_time))) if raw_time is not None else None
+        )
+    except (ValueError, TypeError):
+        time_taken = None
+
     try:
         result = process_guess(
             session,
             data.get("position_id"),
             data.get("move_uci"),
+            time_taken=time_taken,
         )
     except SolitaireError as exc:
         return JsonResponse(

@@ -66,7 +66,9 @@ estilo vive en `static/style.css` (design system) y `static/drawer.css`
   barra de navegación; `.move-nav` es la barra **siempre visible** bajo el
   tablero, con botones emoji (`⏮ ◀ ▶ ⏭` y `↩ Volver`) en `.move-nav__btn` y
   el indicador en `.move-nav__info`. `.pv` es el bloque desplegable de la línea
-  del motor (con wrap). `.opening-context` es la línea de apertura, que se
+  del motor (con wrap); el panel de resultado (`#result`) tiene `max-width`
+  para que la línea larga haga saltos en lugar de estirar la columna `auto`
+  del layout. `.opening-context` es la línea de apertura, que se
   ajusta en varias líneas. `.replayer__controls` agrupa los botones del
   replayer de resultados y `.review-row.is-current` / `.history-row.is-current`
   resaltan la jugada en revisión.
@@ -125,6 +127,15 @@ de Chessboard.js con etiqueta HTML personalizada) y **ChessJS** para la lógica.
   Solitaire: el usuario propone una jugada, el servidor la clasifica, se
   marcan las tres jugadas y el avance se hace con el botón **Continuar**
   (que revela la histórica y la respuesta del rival).
+
+## Contadores de tiempo en vivo
+
+- Todos los modos muestran un contador `⏱` en segundos mientras se resuelve el
+  ejercicio: ciclo semanal, entrenamiento libre, Chess Solitaire (por jugada,
+  se reinicia al avanzar), Vision Rush (memorización y respuesta) y Blitz
+  Tactics (además del countdown de sesión, el tiempo del puzzle actual).
+- Los contadores son texto plano en el header con los estilos existentes
+  (`<strong><span id="timer">`); no requieren CSS nuevo.
 
 ## Layouts de los modos de puzzle
 

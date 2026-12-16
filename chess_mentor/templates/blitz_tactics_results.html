@@ -15,6 +15,9 @@
                 <li><strong>Puzzles resueltos:</strong> {{ session.score }} / {{ session.total_puzzles }}</li>
                 <li><strong>Fallos:</strong> {{ session.failures }} / 3</li>
                 <li><strong>Tiempo restante:</strong> {{ session.time_remaining }} segundos</li>
+                <li><strong>Tiempo medio por puzzle:</strong>
+                    {% if avg_time_taken %}{{ avg_time_taken|floatformat:1 }} s{% else %}—{% endif %}
+                </li>
                 <li><strong>Estado:</strong> {% if session.completed %}Completado{% else %}Activo{% endif %}</li>
                 <li><strong>Duración:</strong> {{ session.created_at|timesince:session.updated_at }}</li>
             </ul>

@@ -22,6 +22,7 @@
         </p>
         {% endif %}
         <p id="move-info">Jugada {{ move_number }} de {{ total_move_number }} · Ply {{ ply }}</p>
+        <p>⏱ Tiempo: <strong><span id="move-timer">0</span>s</strong></p>
     </header>
 
     <div class="solitaire-actions mb-3">
@@ -256,6 +257,38 @@ document.addEventListener("DOMContentLoaded", () => {
     const navNext = document.getElementById("nav-next");
     const navLast = document.getElementById("nav-last");
     const navLive = document.getElementById("nav-live");
+    const moveTimerEl = document.getElementById("move-timer");
+
+    let moveStartTime = Date.now();
+    let moveTimerInterval = null;
+
+    /**
+     * Inicia (o reanuda) el contador de tiempo del turno actual.
+     *
+     * @param {boolean} reset - Si true, reinicia el tiempo a cero.
+     */
+    function startMoveTimer(reset) {
+        if (reset) {
+            moveStartTime = Date.now();
+            if (moveTimerEl) moveTimerEl.textContent = "0";
+        }
+        if (moveTimerInterval) clearInterval(moveTimerInterval);
+        moveTimerInterval = setInterval(() => {
+            if (moveTimerEl) {
+                moveTimerEl.textContent = Math.floor(
+                    (Date.now() - moveStartTime) / 1000,
+                );
+            }
+        }, 1000);
+    }
+
+    /** Detiene el contador de tiempo del turno actual. */
+    function stopMoveTimer() {
+        if (moveTimerInterval) {
+            clearInterval(moveTimerInterval);
+            moveTimerInterval = null;
+        }
+    }
 
     // Estado de la navegación: apertura + jugadas + turno actual.
     const openingDataEl = document.getElementById("opening-data");
@@ -789,6 +822,8 @@ document.addEventListener("DOMContentLoaded", () => {
     function submitGuess(uci) {
         const userFrom = uci.slice(0, 2);
         const userTo = uci.slice(2, 4);
+        const timeTaken = Math.floor((Date.now() - moveStartTime) / 1000);
+        stopMoveTimer();
         statusEl.textContent = "Evaluando…";
 
         fetch(SUBMIT_URL, {
@@ -800,6 +835,7 @@ document.addEventListener("DOMContentLoaded", () => {
             body: JSON.stringify({
                 position_id: currentPositionId,
                 move_uci: uci,
+                time_taken: timeTaken,
             }),
         })
             .then((response) => response.json())
@@ -808,6 +844,7 @@ document.addEventListener("DOMContentLoaded", () => {
                     statusEl.textContent =
                         data.message || "No se pudo evaluar la jugada";
                     session.unlock();
+                    startMoveTimer(false);
                     return;
                 }
 
@@ -833,6 +870,7 @@ document.addEventListener("DOMContentLoaded", () => {
             .catch(() => {
                 statusEl.textContent = "Error de red";
                 session.unlock();
+                startMoveTimer(false);
             });
     }
 
@@ -866,6 +904,7 @@ document.addEventListener("DOMContentLoaded", () => {
             if (moveInfo) {
                 moveInfo.textContent = "Partida terminada";
             }
+            stopMoveTimer();
         } else {
             currentPly = data.next_ply;
             currentPositionId = data.next_position_id;
@@ -874,6 +913,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 moveInfo.textContent =
                     `Jugada ${moveNumber} · Ply ${data.next_ply}`;
             }
+            startMoveTimer(true);
         }
 
         buildNavigation();
@@ -945,6 +985,7 @@ document.addEventListener("DOMContentLoaded", () => {
     session.on("guess", ({ uci }) => submitGuess(uci));
 
     session.start();
+    startMoveTimer(true);
 
     buildNavigation();
     showNav(navigation.length - 1);

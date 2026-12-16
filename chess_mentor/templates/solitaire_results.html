@@ -50,6 +50,12 @@
                 {% if stats.accuracy is not None %}{{ stats.accuracy }}%{% else %}—{% endif %}
             </div>
         </div>
+        <div class="stat">
+            <div class="stat__label">Tiempo medio por jugada</div>
+            <div class="stat__value">
+                {% if stats.avg_time is not None %}{{ stats.avg_time }}s{% else %}—{% endif %}
+            </div>
+        </div>
     </div>
 
     {% if rows %}
@@ -148,6 +154,7 @@
                         <th>Histórica</th>
                         <th>Mejor jugada</th>
                         <th>Clasificación</th>
+                        <th>Tiempo</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -186,10 +193,15 @@
                                 {% if row.mate_note %}<span class="muted text-sm">— {{ row.mate_note }}</span>{% elif row.is_estimated %}<span class="muted text-sm">(estimado) ≈ {{ row.cpl }} cp</span>{% elif row.cpl is not None %}<span class="muted text-sm">({{ row.cpl }} cp)</span>{% endif %}
                             {% else %}—{% endif %}
                         </td>
+                        <td>
+                            {% if row.by_user and row.time_taken is not None %}
+                                {{ row.time_taken }}s
+                            {% else %}—{% endif %}
+                        </td>
                     </tr>
                     {% empty %}
                     <tr>
-                        <td colspan="6" class="muted text-center">
+                        <td colspan="7" class="muted text-center">
                             No se registraron jugadas.
                         </td>
                     </tr>

@@ -12,7 +12,8 @@
         <p>
             Puzzle <strong>{{ current_puzzle }}</strong> de <strong>{{ total_puzzles }}</strong> |
             Fallos: <strong><span id="failures-display">{{ failures }}</span>/3</strong> |
-            Tiempo: <strong><span id="timer">{{ time_remaining }}</span>s</strong>
+            Tiempo: <strong><span id="timer">{{ time_remaining }}</span>s</strong> |
+            Puzzle: <strong><span id="puzzle-timer">0</span>s</strong>
         </p>
         <progress id="progress" value="{{ current_puzzle }}" max="{{ total_puzzles }}"></progress>
     </header>
@@ -81,9 +82,11 @@ document.addEventListener("DOMContentLoaded", () => {
      * ===================================================== */
     let startTime = Date.now();
     let timerInterval = null;
+    let puzzleTimerInterval = null;
     let timeRemaining = {{ time_remaining }};
 
     const timerEl = document.getElementById("timer");
+    const puzzleTimerEl = document.getElementById("puzzle-timer");
     const statusEl = document.getElementById("status");
     const nextBtn = document.getElementById("next-puzzle-btn");
     const resultsBtn = document.getElementById("results-btn");
@@ -122,17 +125,31 @@ document.addEventListener("DOMContentLoaded", () => {
         }, 1000);
     }
 
-    /** Detiene el temporizador. */
+    /** Detiene los temporizadores. */
     function stopTimer() {
         if (timerInterval) {
             clearInterval(timerInterval);
             timerInterval = null;
+        }
+        if (puzzleTimerInterval) {
+            clearInterval(puzzleTimerInterval);
+            puzzleTimerInterval = null;
         }
     }
 
     /** @returns {number} Segundos consumidos en el puzzle. */
     function getTimeTaken() {
         return Math.floor((Date.now() - startTime) / 1000);
+    }
+
+    /** Actualiza el tiempo consumido en el puzzle actual. */
+    function startPuzzleTimer() {
+        if (puzzleTimerInterval) clearInterval(puzzleTimerInterval);
+        puzzleTimerInterval = setInterval(() => {
+            if (puzzleTimerEl) {
+                puzzleTimerEl.textContent = getTimeTaken();
+            }
+        }, 1000);
     }
 
     const session = new PuzzleSession({
@@ -269,6 +286,7 @@ document.addEventListener("DOMContentLoaded", () => {
     });
 
     startTimer();
+    startPuzzleTimer();
     session.start();
 });
 </script>

@@ -96,7 +96,7 @@ Los envíos de resultados se hacen con `POST` y cuerpo JSON. Responden con
 ### `POST /puzzle/submit/`
 
 ```json
-{ "puzzle_id": "abc123", "solved": true }
+{ "puzzle_id": "abc123", "solved": true, "time_taken": 12 }
 ```
 
 Respuesta:
@@ -167,7 +167,7 @@ Respuesta:
 ### `POST /free/submit/`
 
 ```json
-{ "puzzle_id": "abc123", "solved": true, "retry": false }
+{ "puzzle_id": "abc123", "solved": true, "retry": false, "time_taken": 12 }
 ```
 
 Respuesta (con siguiente puzzle):
@@ -192,7 +192,7 @@ devuelve el siguiente, o `{ "status": "ok", "next_puzzle": null, "redirect": "/f
 ### `POST /solitaire/submit/`
 
 ```json
-{ "position_id": 123, "move_uci": "d2d4" }
+{ "position_id": 123, "move_uci": "d2d4", "time_taken": 8 }
 ```
 
 Respuesta:

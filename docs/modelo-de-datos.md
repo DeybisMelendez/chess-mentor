@@ -87,6 +87,7 @@ gráficas de progreso.
 | `elo_change` | Cambio de Elo global tras el intento. |
 | `mode` | `cycle` o `blitz`. |
 | `is_retry` | Si era un puzzle reintentado. |
+| `time_taken` | Tiempo de resolución en segundos (opcional; lo registra el ciclo). |
 
 Índices por `(user, created_at)`, `puzzle_id`, `(user, mode, created_at)` y
 `(user, theme, created_at)`.
@@ -99,7 +100,8 @@ gráficas de progreso.
 ### Entrenamiento libre
 
 **`FreePuzzleAttempt`** — Intento en modo libre (no afecta Elo). Guarda
-`theme_lichess_name`, `rating_min` y `rating_max`.
+`theme_lichess_name`, `rating_min`, `rating_max` y `time_taken` (segundos de
+resolución).
 
 **`FreeActiveExercise`** — Puzzle activo del modo libre (`OneToOne`). Se separa
 de `ActiveExercise` para no interferir con el ciclo semanal.
@@ -175,6 +177,7 @@ ver la sesión** contra el análisis vigente (ver
 | `session` | FK a `SolitaireSession`. |
 | `ply` | Ply del intento (identifica la posición junto con la partida). |
 | `move_uci` | Jugada enviada por el usuario (UCI). |
+| `time_taken` | Tiempo en segundos que tardó el usuario en elegir la jugada. |
 | `created_at` | Marca de tiempo. |
 
 ## Señales (`signals.py`)

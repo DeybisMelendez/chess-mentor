@@ -296,6 +296,7 @@ def build_history(session, positions, attempts_by_ply, db):
         if attempt is not None:
             acceptable = db.get_acceptable_moves(row["id"])
             item["user_move_uci"] = attempt.move_uci
+            item["time_taken"] = attempt.time_taken
             evaluation = evaluate_move(row, acceptable, attempt.move_uci)
             item["user_san"] = _safe_san(row["fen"], attempt.move_uci)
             item["user_eval"] = _eval_text(
@@ -369,9 +370,12 @@ def build_page_context(session, db=None):
     }
 
 
-def process_guess(session, position_id, move_uci):
+def process_guess(session, position_id, move_uci, time_taken=None):
     """
     Valida y clasifica la jugada del usuario, y avanza por la línea histórica.
+
+    ``time_taken`` es el tiempo (en segundos) que tardó el usuario en elegir
+    la jugada; se guarda junto al intento.
 
     Devuelve un diccionario con el resultado del intento y los movimientos a
     revelar (jugada histórica y respuesta del rival).
@@ -425,11 +429,13 @@ def process_guess(session, position_id, move_uci):
         position["best_move_uci"], {}
     ).get("pv", "")
 
-    # Solo se persiste la jugada; el resto se recalcula al ver la sesión.
+    # Solo se persiste la jugada (y su tiempo); el resto se recalcula al ver
+    # la sesión.
     SolitaireAttempt.objects.create(
         session=session,
         ply=position["ply"],
         move_uci=move_uci,
+        time_taken=time_taken,
     )
 
     # --- Revelado y avance por la línea histórica ---
@@ -576,6 +582,12 @@ def session_stats(session, rows=None, db=None):
     accuracy = (
         round(sum(accuracies) / len(accuracies), 1) if accuracies else None
     )
+    times = [
+        row["time_taken"]
+        for row in by_user
+        if row.get("time_taken") is not None
+    ]
+    avg_time = round(sum(times) / len(times), 1) if times else None
 
     return {
         "total": total,
@@ -590,5 +602,6 @@ def session_stats(session, rows=None, db=None):
         ),
         "avg_cpl": avg_cpl,
         "accuracy": accuracy,
+        "avg_time": avg_time,
         "blunder_label": "Error grave",
     }

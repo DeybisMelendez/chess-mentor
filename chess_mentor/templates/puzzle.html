@@ -12,6 +12,7 @@
         <p>
             Progreso: <strong>{{ cycle.completed_puzzles }}</strong> / <strong>{{ cycle.total_puzzles }}</strong> puzzles
             | Rating del puzzle: <strong>{{ puzzle.rating }}</strong>
+            | ⏱ <strong><span id="timer">0</span>s</strong>
         </p>
         <progress value="{{ cycle.completed_puzzles }}" max="{{ cycle.total_puzzles }}"></progress>
         
@@ -79,6 +80,14 @@ document.addEventListener("DOMContentLoaded", () => {
     const resultBox = document.getElementById("result");
     const eloBox = document.getElementById("elo-result");
     const layout = document.getElementById("puzzle-layout");
+    const timerEl = document.getElementById("timer");
+
+    const startTime = Date.now();
+    const timerInterval = setInterval(() => {
+        if (timerEl) {
+            timerEl.textContent = Math.floor((Date.now() - startTime) / 1000);
+        }
+    }, 1000);
 
     const session = new PuzzleSession({
         board: "#board",
@@ -141,6 +150,8 @@ document.addEventListener("DOMContentLoaded", () => {
      */
     function submit(solved) {
         session.markSubmitted(solved);
+        clearInterval(timerInterval);
+        const timeTaken = Math.floor((Date.now() - startTime) / 1000);
 
         fetch(SUBMIT_URL, {
             method: "POST",
@@ -151,6 +162,7 @@ document.addEventListener("DOMContentLoaded", () => {
             body: JSON.stringify({
                 puzzle_id: PUZZLE_ID,
                 solved: solved,
+                time_taken: timeTaken,
             }),
         })
             .then((res) => res.json())

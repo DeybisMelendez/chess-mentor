@@ -45,6 +45,17 @@ def _save_elo_snapshot(user):
     )
 
 
+def _parse_time_taken(value):
+    """Convierte el tiempo recibido a segundos enteros o devuelve None."""
+    if value is None:
+        return None
+    try:
+        seconds = int(float(value))
+    except (ValueError, TypeError):
+        return None
+    return max(0, seconds)
+
+
 def _get_active_config(user):
     """Devuelve la config activa del usuario o None si no hay o está inactiva."""
     config = TrainingPlanConfig.objects.filter(
@@ -247,6 +258,7 @@ def submit_puzzle(request):
 
     puzzle_id = data.get("puzzle_id")
     solved = bool(data.get("solved"))
+    time_taken = _parse_time_taken(data.get("time_taken"))
 
     active = (
         ActiveExercise.objects
@@ -391,6 +403,7 @@ def submit_puzzle(request):
         ),
         mode="cycle",
         is_retry=was_retry,
+        time_taken=time_taken,
     )
 
     _save_elo_snapshot(user)
@@ -587,6 +600,11 @@ def puzzle_history(request, cycle_id=None):
     puzzle_total = cycle_attempts_qs.count()
     puzzle_solved = cycle_attempts_qs.filter(solved=True).count()
     puzzle_failed = puzzle_total - puzzle_solved
+    puzzle_avg_time = (
+        cycle_attempts_qs
+        .exclude(time_taken__isnull=True)
+        .aggregate(avg=Avg("time_taken"))["avg"]
+    )
 
     puzzle_paginator = Paginator(cycle_attempts_qs, 20)
     puzzle_page_number = request.GET.get("puzzles_page", 1)
@@ -637,6 +655,11 @@ def puzzle_history(request, cycle_id=None):
     free_total = free_attempts_qs.count()
     free_solved = free_attempts_qs.filter(solved=True).count()
     free_failed = free_total - free_solved
+    free_avg_time = (
+        free_attempts_qs
+        .exclude(time_taken__isnull=True)
+        .aggregate(avg=Avg("time_taken"))["avg"]
+    )
 
     free_paginator = Paginator(free_attempts_qs, 10)
     free_page_number = request.GET.get("free_page", 1)
@@ -655,6 +678,7 @@ def puzzle_history(request, cycle_id=None):
         "puzzle_total": puzzle_total,
         "puzzle_solved": puzzle_solved,
         "puzzle_failed": puzzle_failed,
+        "puzzle_avg_time": puzzle_avg_time,
         "puzzle_pct": puzzle_total and (puzzle_solved / puzzle_total * 100),
 
         # Blitz Tactics
@@ -683,6 +707,7 @@ def puzzle_history(request, cycle_id=None):
         "free_total": free_total,
         "free_solved": free_solved,
         "free_failed": free_failed,
+        "free_avg_time": free_avg_time,
         "free_pct": free_total and (free_solved / free_total * 100),
     }
 
@@ -1127,10 +1152,14 @@ def blitz_tactics_results(request, session_id):
     )
     
     attempts = session.attempts.order_by("created_at")
-    
+    avg_time_taken = attempts.exclude(time_taken__isnull=True).aggregate(
+        avg=Avg("time_taken")
+    )["avg"]
+
     context = {
         "session": session,
         "attempts": attempts,
+        "avg_time_taken": avg_time_taken,
     }
     return render(request, "blitz_tactics_results.html", context)
 
@@ -1350,12 +1379,29 @@ def vision_rush_results(request, session_id):
     avg_response = attempts.exclude(response_time__isnull=True).aggregate(
         avg=Avg('response_time')
     )['avg']
-    
+
+    # Tiempo total por ejercicio = memorización + respuesta.
+    total_times = []
+    for attempt in attempts:
+        if (
+            attempt.memorization_time is not None
+            and attempt.response_time is not None
+        ):
+            total_times.append(
+                attempt.memorization_time + attempt.response_time
+            )
+    avg_total = (
+        round(sum(total_times) / len(total_times), 2)
+        if total_times
+        else None
+    )
+
     context = {
         "session": session,
         "attempts": attempts,
         "avg_memorization": avg_memorization,
         "avg_response": avg_response,
+        "avg_total": avg_total,
     }
     return render(request, "vision_rush_results.html", context)
 
@@ -1729,6 +1775,7 @@ def free_training_submit(request):
     puzzle_id = data.get("puzzle_id")
     solved = bool(data.get("solved"))
     retry = bool(data.get("retry", False))
+    time_taken = _parse_time_taken(data.get("time_taken"))
 
     active = (
         FreeActiveExercise.objects
@@ -1754,6 +1801,7 @@ def free_training_submit(request):
         theme_lichess_name=theme_lichess_name,
         rating_min=rating_min,
         rating_max=rating_max,
+        time_taken=time_taken,
     )
 
     active.delete()

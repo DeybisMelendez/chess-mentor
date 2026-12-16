@@ -49,6 +49,14 @@
   </div>
 
   <div class="stat">
+    <div class="stat__label">Tiempo medio</div>
+    <div class="stat__value">
+      {% if puzzle_avg_time %}{{ puzzle_avg_time|floatformat:1 }}s{% else %}&mdash;{% endif %}
+    </div>
+    <div class="stat__meta">por puzzle del ciclo</div>
+  </div>
+
+  <div class="stat">
     <div class="stat__label">Blitz Tactics</div>
     <div class="stat__value">{{ blitz_sessions_count }}</div>
     <div class="stat__pct">{{ blitz_pct|floatformat:1 }}%</div>
@@ -68,6 +76,14 @@
     <div class="stat__pct">{{ free_pct|floatformat:1 }}%</div>
     <div class="stat__meta">{{ free_solved }} resueltos</div>
   </div>
+
+  <div class="stat">
+    <div class="stat__label">Tiempo medio libre</div>
+    <div class="stat__value">
+      {% if free_avg_time %}{{ free_avg_time|floatformat:1 }}s{% else %}&mdash;{% endif %}
+    </div>
+    <div class="stat__meta">por puzzle libre</div>
+  </div>
 </div>
 
 <hr>
@@ -83,6 +99,7 @@
           <th>ID</th>
           <th>Tema</th>
           <th>Rating</th>
+          <th>Tiempo</th>
           <th>&Delta; Elo</th>
           <th>Resultado</th>
           <th></th>
@@ -100,6 +117,13 @@
             </td>
             <td>{{ attempt.theme.name|default:"&mdash;" }}</td>
             <td>{{ attempt.puzzle_rating|default:"&mdash;" }}</td>
+            <td>
+              {% if attempt.time_taken is not None %}
+                {{ attempt.time_taken }}s
+              {% else %}
+                &mdash;
+              {% endif %}
+            </td>
             <td>
               {% if attempt.elo_change is not None %}
                 <span class="{% if attempt.elo_change >= 0 %}text-green{% else %}text-red{% endif %}">
@@ -126,7 +150,7 @@
           </tr>
         {% empty %}
           <tr>
-            <td colspan="7" class="text-center">No hay puzzles en este ciclo.</td>
+            <td colspan="8" class="text-center">No hay puzzles en este ciclo.</td>
           </tr>
         {% endfor %}
       </tbody>
@@ -263,6 +287,7 @@
           <th>ID</th>
           <th>Tema</th>
           <th>Dificultad</th>
+          <th>Tiempo</th>
           <th>Resultado</th>
           <th></th>
         </tr>
@@ -274,6 +299,13 @@
             <td><code>{{ attempt.puzzle_id|truncatechars:10 }}</code></td>
             <td>{{ attempt.theme_lichess_name|default:"Cualquiera" }}</td>
             <td>{{ attempt.rating_min }} &ndash; {{ attempt.rating_max }}</td>
+            <td>
+              {% if attempt.time_taken is not None %}
+                {{ attempt.time_taken }}s
+              {% else %}
+                &mdash;
+              {% endif %}
+            </td>
             <td>
               {% if attempt.solved %}
                 <span class="text-green">Resuelto</span>
@@ -295,7 +327,7 @@
           </tr>
         {% empty %}
           <tr>
-            <td colspan="6" class="text-center">No hay puzzles libres en este ciclo.</td>
+            <td colspan="7" class="text-center">No hay puzzles libres en este ciclo.</td>
           </tr>
         {% endfor %}
       </tbody>

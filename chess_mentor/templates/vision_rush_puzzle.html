@@ -42,6 +42,9 @@
                 </div>
 
                 <div class="text-left">
+                    <p class="text-center">
+                        ⏱ Tiempo: <strong><span id="memorization-timer">0</span>s</strong>
+                    </p>
                     <div class="mb-5">
                         <h4 class="mb-3">Instrucciones</h4>
                         <p class="muted text-sm">
@@ -71,6 +74,9 @@
         <div id="question-phase" class="hidden">
             <div class="text-center mb-6">
                 <h4>Responde la siguiente pregunta</h4>
+                <p>
+                    ⏱ Tiempo: <strong><span id="response-timer">0</span>s</strong>
+                </p>
                 <div id="question" class="panel text-xl fw-bold my-5">
                     {{ exercise.question.text }}
                 </div>
@@ -134,6 +140,33 @@ document.addEventListener("DOMContentLoaded", () => {
     let memorizationEndTime = null;
     let responseStartTime = null;
     let responseEndTime = null;
+    let memorizationTimerInterval = null;
+    let responseTimerInterval = null;
+
+    const memorizationTimerEl = document.getElementById("memorization-timer");
+    const responseTimerEl = document.getElementById("response-timer");
+
+    /** Actualiza el contador de tiempo de memorización. */
+    function startMemorizationTimer() {
+        memorizationTimerInterval = setInterval(() => {
+            if (memorizationTimerEl) {
+                memorizationTimerEl.textContent = Math.floor(
+                    (performance.now() - memorizationStartTime) / 1000,
+                );
+            }
+        }, 1000);
+    }
+
+    /** Actualiza el contador de tiempo de respuesta. */
+    function startResponseTimer() {
+        responseTimerInterval = setInterval(() => {
+            if (responseTimerEl && responseStartTime) {
+                responseTimerEl.textContent = Math.floor(
+                    (performance.now() - responseStartTime) / 1000,
+                );
+            }
+        }, 1000);
+    }
 
     const answerInput = document.getElementById("answer-input");
     const submitBtn = document.getElementById("submit-answer");
@@ -232,6 +265,7 @@ document.addEventListener("DOMContentLoaded", () => {
     function submit(solved) {
         if (submitted) return;
         submitted = true;
+        if (responseTimerInterval) clearInterval(responseTimerInterval);
 
         const userAnswer = answerInput.value.trim();
 
@@ -274,9 +308,13 @@ document.addEventListener("DOMContentLoaded", () => {
 
     startExerciseBtn.addEventListener("click", () => {
         memorizationEndTime = performance.now();
+        if (memorizationTimerInterval) {
+            clearInterval(memorizationTimerInterval);
+        }
         memorizationPhase.classList.add("hidden");
         questionPhase.classList.remove("hidden");
         responseStartTime = performance.now();
+        startResponseTimer();
         setTimeout(() => {
             answerInput.focus();
         }, 100);
@@ -315,6 +353,8 @@ document.addEventListener("DOMContentLoaded", () => {
     nextBtn.addEventListener("click", () => {
         window.location.reload();
     });
+
+    startMemorizationTimer();
 });
 </script>
 {% endblock %}

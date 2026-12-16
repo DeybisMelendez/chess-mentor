@@ -1614,6 +1614,13 @@ chess-board::part(board) {
   .puzzle-layout.has-result {
     grid-template-columns: minmax(0, 1fr) auto;
   }
+
+  /* Limita el ancho del resultado: sin este tope la pista "auto" crece al
+     max-content y la linea del motor (PV), al desplegarse, estiraria el
+     panel en una sola linea en lugar de hacer saltos. */
+  .puzzle-layout.has-result > #result {
+    max-width: 420px;
+  }
 }
 
 /* El panel de resultado necesita ancho para ser legible. */
