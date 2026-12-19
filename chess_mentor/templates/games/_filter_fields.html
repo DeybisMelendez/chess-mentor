@@ -1,0 +1,75 @@
+{% comment %}
+Campos de filtro compartidos por dashboard, reporte y explorador.
+Requiere en el contexto: `filters` y `eco_options`.
+{% endcomment %}
+
+<div class="filter-row">
+    <label>
+        Color
+        <select name="color">
+            <option value="">Ambos</option>
+            <option value="w" {% if filters.color == 'w' %}selected{% endif %}>Blancas</option>
+            <option value="b" {% if filters.color == 'b' %}selected{% endif %}>Negras</option>
+        </select>
+    </label>
+
+    <label>
+        Plataforma
+        <select name="platform">
+            <option value="">Todas</option>
+            <option value="lichess" {% if filters.platform == 'lichess' %}selected{% endif %}>Lichess</option>
+            <option value="chesscom" {% if filters.platform == 'chesscom' %}selected{% endif %}>Chess.com</option>
+            <option value="pgn" {% if filters.platform == 'pgn' %}selected{% endif %}>PGN</option>
+        </select>
+    </label>
+
+    <label>
+        Ritmo
+        <select name="time_class">
+            <option value="">Todos</option>
+            <option value="bullet" {% if filters.time_class == 'bullet' %}selected{% endif %}>Bullet</option>
+            <option value="blitz" {% if filters.time_class == 'blitz' %}selected{% endif %}>Blitz</option>
+            <option value="rapid" {% if filters.time_class == 'rapid' %}selected{% endif %}>Rapid</option>
+            <option value="classical" {% if filters.time_class == 'classical' %}selected{% endif %}>Classical</option>
+            <option value="correspondence" {% if filters.time_class == 'correspondence' %}selected{% endif %}>Correspondence</option>
+            <option value="other" {% if filters.time_class == 'other' %}selected{% endif %}>Otros</option>
+        </select>
+    </label>
+
+    <label>
+        Desde
+        <input type="date" name="date_from" value="{% if filters.date_from %}{{ filters.date_from|date:'Y-m-d' }}{% endif %}">
+    </label>
+
+    <label>
+        Hasta
+        <input type="date" name="date_to" value="{% if filters.date_to %}{{ filters.date_to|date:'Y-m-d' }}{% endif %}">
+    </label>
+
+    <label>
+        Rating rival mín.
+        <input type="number" name="opp_rating_min" min="0" max="4000" step="50" value="{% if filters.opp_rating_min is not None %}{{ filters.opp_rating_min }}{% endif %}">
+    </label>
+
+    <label>
+        Rating rival máx.
+        <input type="number" name="opp_rating_max" min="0" max="4000" step="50" value="{% if filters.opp_rating_max is not None %}{{ filters.opp_rating_max }}{% endif %}">
+    </label>
+
+    <label>
+        Apertura
+        <select name="eco">
+            <option value="">Todas</option>
+            {% for item in eco_options %}
+            <option value="{{ item.eco }}" {% if filters.eco == item.eco %}selected{% endif %}>{{ item.eco }} — {{ item.name }}</option>
+            {% endfor %}
+        </select>
+    </label>
+
+    <label>
+        Partidas mínimas
+        <input type="number" name="min_games" min="0" max="500" step="1" value="{{ filters.min_games|default:0 }}">
+    </label>
+
+    <button type="submit" class="btn btn--primary">Aplicar filtros</button>
+</div>

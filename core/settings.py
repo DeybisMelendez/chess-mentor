@@ -141,3 +141,48 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 LOGIN_URL = "login"
 LOGIN_REDIRECT_URL = "home"
 LOGOUT_REDIRECT_URL = "login"
+
+
+# ---------------------------------------------------------------------------
+# Importación y análisis de partidas (aperturas)
+# ---------------------------------------------------------------------------
+
+# Horas mínimas entre sincronizaciones automáticas de una cuenta.
+CHESS_GAMES_SYNC_INTERVAL_HOURS = 24
+
+# Retención: máximo de partidas recientes (límite conjunto entre plataformas).
+CHESS_GAMES_MAX_GAMES = 500
+
+# Retención: antigüedad máxima en días (12 meses calendario aprox.).
+CHESS_GAMES_MAX_AGE_DAYS = 365
+
+# APIs públicas de partidas.
+CHESS_GAMES_LICHESS_BASE_URL = "https://lichess.org"
+CHESS_GAMES_CHESSCOM_BASE_URL = "https://api.chess.com/pub"
+
+# HTTP: timeout (segundos) y reintentos ante 429/5xx.
+CHESS_GAMES_HTTP_TIMEOUT = 20
+CHESS_GAMES_HTTP_RETRIES = 3
+
+# Umbrales de evidencia estadística (número de partidas).
+CHESS_OPENING_EVIDENCE_LOW = 10
+CHESS_OPENING_EVIDENCE_MODERATE = 30
+CHESS_OPENING_EVIDENCE_HIGH = 100
+
+# Límites (segundos iniciales del reloj) para clasificar el ritmo de juego.
+# Cada clave es el ritmo y el valor es el tiempo inicial máximo (exclusivo)
+# para pertenecer a ese ritmo; ``None`` = sin límite (el resto).
+# rapid = menos de 60 min; classical = 60 min en adelante.
+CHESS_GAMES_TIME_CLASS_LIMITS = {
+    "bullet": 180,      # < 3 min
+    "blitz": 480,       # 3–8 min
+    "rapid": 3600,      # 8–60 min
+    "classical": None,  # 60 min en adelante
+}
+
+# Ritmos que el diagnóstico automático analiza por separado.
+# (El filtro manual permite cualquier ritmo válido.)
+CHESS_DIAGNOSIS_TIME_CLASSES = ["blitz", "rapid", "classical"]
+
+# Máximo de plies del árbol de aperturas del explorador.
+CHESS_OPENING_MAX_PLY = 30

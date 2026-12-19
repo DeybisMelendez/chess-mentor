@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% block title %}Opening Explorer{% endblock %}
+
+{% block content %}
+{% load static %}
+{% load static_version %}
+{% include "chess/_board_scripts.html" %}
+
+<article>
+    <header class="text-center">
+        <h2>Opening Explorer</h2>
+        <p class="muted">
+            Explora las posiciones que aparecen en tus partidas reales:
+            continuaciones, frecuencia, resultados y partidas asociadas. Las
+            posiciones equivalentes por transposición se agrupan
+            automáticamente.
+        </p>
+    </header>
+
+    <div class="row row-wrap mt-3">
+        <a href="{% url 'opening_dashboard' %}" class="btn btn--ghost btn--sm">← Dashboard</a>
+        <a href="{% url 'accounts_list' %}" class="btn btn--outline btn--sm">Cuentas</a>
+    </div>
+
+    {% if not has_accounts %}
+    <p class="alert mt-3">
+        Aún no has vinculado cuentas. Puedes explorar las partidas ya
+        importadas, pero <a href="{% url 'accounts_list' %}">vincula una cuenta</a>
+        para mantenerlas al día.
+    </p>
+    {% endif %}
+
+    <div id="opening-explorer" data-node-url="{% url 'opening_explorer_node' %}">
+        <section class="panel panel--pad-lg mt-5">
+            <form id="explorer-filters" method="get" action="{% url 'opening_explorer' %}">
+                {% include "games/_filter_fields.html" %}
+            </form>
+        </section>
+
+        <p id="explorer-status" class="muted text-center mt-3"></p>
+
+        <div class="opening-layout mt-3">
+            <section class="opening-layout__board">
+                <div class="board-wrap">
+                    <chess-board
+                        id="explorer-board"
+                        position="rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"
+                        tabindex="0"
+                        aria-label="Tablero del explorador de aperturas"
+                    ></chess-board>
+                </div>
+                <div class="move-nav">
+                    <button type="button" id="explorer-first" class="move-nav__btn" title="Inicio" aria-label="Inicio">⏮</button>
+                    <button type="button" id="explorer-prev" class="move-nav__btn" title="Atrás" aria-label="Jugada anterior">◀</button>
+                    <span id="explorer-nav-info" class="move-nav__info muted text-sm"></span>
+                    <button type="button" id="explorer-next" class="move-nav__btn" title="Adelante" aria-label="Jugada siguiente">▶</button>
+                    <button type="button" id="explorer-flip" class="move-nav__btn move-nav__btn--text" title="Girar tablero">Girar</button>
+                </div>
+                <p id="explorer-moves" class="opening-moves text-sm muted mt-3"></p>
+            </section>
+
+            <section class="opening-layout__stats">
+                <div class="panel">
+                    <h4>Posición actual</h4>
+                    <div id="explorer-stats" class="mt-3"></div>
+                </div>
+                <div class="panel mt-5">
+                    <h4>Continuaciones</h4>
+                    <div id="explorer-continuations" class="mt-3"></div>
+                </div>
+                <div class="panel mt-1">
+                    <h4>Partidas asociadas</h4>
+                    <div id="explorer-games" class="mt-3"></div>
+                    <div id="explorer-pagination" class="pager"></div>
+                </div>
+            </section>
+        </div>
+    </div>
+</article>
+
+<script type="module">
+import { initOpeningExplorer } from "{% static_versioned 'js/chess/opening-explorer.js' %}";
+
+document.addEventListener("DOMContentLoaded", () => {
+    initOpeningExplorer("opening-explorer");
+});
+</script>
+{% endblock %}

@@ -803,3 +803,336 @@ class SolitaireAttempt(models.Model):
 
     def __str__(self):
         return f"Solitaire attempt - {self.move_uci} (ply {self.ply})"
+
+
+class ExternalAccount(models.Model):
+    """
+    Cuenta externa de partidas vinculada por un usuario (Lichess o Chess.com).
+
+    Guarda el cursor de sincronización propio de cada cuenta para evitar
+    volver a descargar partidas ya importadas.
+    """
+    PLATFORM_LICHESS = "lichess"
+    PLATFORM_CHESSCOM = "chesscom"
+    PLATFORM_CHOICES = [
+        (PLATFORM_LICHESS, "Lichess"),
+        (PLATFORM_CHESSCOM, "Chess.com"),
+    ]
+
+    STATUS_IDLE = "idle"
+    STATUS_SYNCING = "syncing"
+    STATUS_ERROR = "error"
+    STATUS_CHOICES = [
+        (STATUS_IDLE, "Inactiva"),
+        (STATUS_SYNCING, "Sincronizando"),
+        (STATUS_ERROR, "Error"),
+    ]
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="external_accounts",
+    )
+    platform = models.CharField(max_length=20, choices=PLATFORM_CHOICES)
+    username = models.CharField(
+        max_length=100,
+        help_text="Nombre de usuario normalizado a minúsculas",
+    )
+    is_active = models.BooleanField(
+        default=True,
+        help_text="Si la sincronización automática está activada para esta cuenta",
+    )
+    status = models.CharField(
+        max_length=10,
+        choices=STATUS_CHOICES,
+        default=STATUS_IDLE,
+    )
+    last_synced_at = models.DateTimeField(null=True, blank=True)
+    last_attempt_at = models.DateTimeField(
+        null=True,
+        blank=True,
+        help_text="Último intento de sincronización (éxito o error)",
+    )
+    last_error = models.TextField(blank=True, default="")
+    cursor = models.JSONField(
+        default=dict,
+        blank=True,
+        help_text="Cursor de sincronización de la cuenta (since / last_month)",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["user", "platform", "username"],
+                name="unique_user_platform_username",
+            )
+        ]
+        indexes = [
+            models.Index(fields=["user", "platform"]),
+            models.Index(fields=["is_active"]),
+        ]
+        ordering = ["platform", "username"]
+
+    def save(self, *args, **kwargs):
+        self.username = (self.username or "").strip().lower()
+        super().save(*args, **kwargs)
+
+    def __str__(self):
+        return f"{self.get_platform_display()}: {self.username} ({self.user})"
+
+
+class ChessGame(models.Model):
+    """
+    Partida de ajedrez importada (repositorio central).
+
+    Es independiente de cualquier análisis: los datos derivados de aperturas
+    u otros módulos viven en otros modelos/servicios y consultan estas
+    partidas. ``result`` está normalizado desde la perspectiva del usuario.
+    """
+    SOURCE_LICHESS = "lichess"
+    SOURCE_CHESSCOM = "chesscom"
+    SOURCE_PGN = "pgn"
+    SOURCE_CHOICES = [
+        (SOURCE_LICHESS, "Lichess"),
+        (SOURCE_CHESSCOM, "Chess.com"),
+        (SOURCE_PGN, "PGN"),
+    ]
+
+    RESULT_WIN = "win"
+    RESULT_DRAW = "draw"
+    RESULT_LOSS = "loss"
+    RESULT_UNKNOWN = "unknown"
+    RESULT_CHOICES = [
+        (RESULT_WIN, "Victoria"),
+        (RESULT_DRAW, "Tablas"),
+        (RESULT_LOSS, "Derrota"),
+        (RESULT_UNKNOWN, "Desconocido"),
+    ]
+    COLOR_CHOICES = [
+        ("w", "Blancas"),
+        ("b", "Negras"),
+    ]
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="chess_games",
+    )
+    account = models.ForeignKey(
+        ExternalAccount,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="games",
+    )
+    source_platform = models.CharField(max_length=20, choices=SOURCE_CHOICES)
+    external_game_id = models.CharField(
+        max_length=100,
+        null=True,
+        blank=True,
+    )
+    played_at = models.DateTimeField()
+    white_player = models.CharField(max_length=150, blank=True, default="")
+    black_player = models.CharField(max_length=150, blank=True, default="")
+    white_rating = models.IntegerField(null=True, blank=True)
+    black_rating = models.IntegerField(null=True, blank=True)
+    user_color = models.CharField(max_length=1, choices=COLOR_CHOICES)
+    result = models.CharField(
+        max_length=10,
+        choices=RESULT_CHOICES,
+        default=RESULT_UNKNOWN,
+    )
+    result_raw = models.CharField(
+        max_length=10,
+        blank=True,
+        default="",
+        help_text="Resultado original: 1-0, 0-1, 1/2-1/2 o *",
+    )
+    time_control = models.CharField(max_length=50, blank=True, default="")
+    time_class = models.CharField(
+        max_length=20,
+        blank=True,
+        default="",
+        help_text="bullet, blitz, rapid, classical, correspondence u other",
+    )
+    eco = models.CharField(max_length=10, blank=True, default="", db_index=True)
+    opening_name = models.CharField(max_length=255, blank=True, default="")
+    moves = models.JSONField(
+        default=list,
+        blank=True,
+        help_text="Jugadas en UCI (lista) para construir el árbol de aperturas",
+    )
+    plies = models.PositiveIntegerField(default=0)
+    pgn = models.TextField(blank=True, default="")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["account", "external_game_id"],
+                condition=models.Q(
+                    account__isnull=False,
+                    external_game_id__isnull=False,
+                ),
+                name="unique_account_external_game",
+            )
+        ]
+        indexes = [
+            models.Index(fields=["user", "played_at"]),
+            models.Index(fields=["user", "result"]),
+            models.Index(fields=["user", "time_class"]),
+            models.Index(fields=["user", "eco"]),
+            models.Index(fields=["user", "user_color"]),
+        ]
+        ordering = ["-played_at"]
+
+    def __str__(self):
+        return (
+            f"{self.white_player} vs {self.black_player} "
+            f"({self.played_at:%Y-%m-%d})"
+        )
+
+
+class ImportedGameId(models.Model):
+    """
+    Registro compacto de IDs externos ya procesados.
+
+    Sobrevive a la retención de partidas para no volver a importar partidas
+    que fueron eliminadas por la política de antigüedad/límite.
+    """
+    account = models.ForeignKey(
+        ExternalAccount,
+        on_delete=models.CASCADE,
+        related_name="imported_ids",
+    )
+    external_game_id = models.CharField(max_length=100)
+    imported_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["account", "external_game_id"],
+                name="unique_account_external_id",
+            )
+        ]
+        indexes = [
+            models.Index(fields=["account"]),
+        ]
+
+    def __str__(self):
+        return f"{self.account} - {self.external_game_id}"
+
+
+class SyncRun(models.Model):
+    """
+    Registro de ejecución de una sincronización (por usuario o masiva).
+    """
+    STATUS_RUNNING = "running"
+    STATUS_SUCCESS = "success"
+    STATUS_PARTIAL = "partial"
+    STATUS_FAILED = "failed"
+    STATUS_CHOICES = [
+        (STATUS_RUNNING, "En curso"),
+        (STATUS_SUCCESS, "Completada"),
+        (STATUS_PARTIAL, "Parcial"),
+        (STATUS_FAILED, "Fallida"),
+    ]
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="sync_runs",
+    )
+    status = models.CharField(
+        max_length=10,
+        choices=STATUS_CHOICES,
+        default=STATUS_RUNNING,
+    )
+    started_at = models.DateTimeField(default=timezone.now)
+    finished_at = models.DateTimeField(null=True, blank=True)
+    accounts_processed = models.PositiveIntegerField(default=0)
+    games_imported = models.PositiveIntegerField(default=0)
+    games_duplicated = models.PositiveIntegerField(default=0)
+    games_deleted = models.PositiveIntegerField(default=0)
+    summary = models.JSONField(default=dict, blank=True)
+    error = models.TextField(blank=True, default="")
+
+    class Meta:
+        indexes = [
+            models.Index(fields=["user", "started_at"]),
+        ]
+        ordering = ["-started_at"]
+
+    def __str__(self):
+        return f"Sync {self.started_at:%Y-%m-%d %H:%M} - {self.get_status_display()}"
+
+
+class MonthlyOpeningStat(models.Model):
+    """
+    Agregado histórico mensual permanente por apertura, color y ritmo.
+
+    Se actualiza de forma incremental al importar partidas y sobrevive a la
+    retención de los PGN originales. Permite comparar periodos aunque las
+    partidas hayan sido eliminadas.
+
+    ``time_class`` vacío (``""``) representa el agregado de todos los ritmos.
+    """
+    COLOR_CHOICES = [
+        ("w", "Blancas"),
+        ("b", "Negras"),
+        ("all", "Todas"),
+    ]
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="monthly_opening_stats",
+    )
+    period = models.DateField(help_text="Primer día del mes")
+    eco = models.CharField(max_length=10, blank=True, default="")
+    opening_name = models.CharField(max_length=255, blank=True, default="")
+    user_color = models.CharField(
+        max_length=3,
+        choices=COLOR_CHOICES,
+        default="all",
+    )
+    time_class = models.CharField(
+        max_length=20,
+        blank=True,
+        default="",
+        help_text="Vacío = agregado de todos los ritmos; si no, blitz/rapid/...",
+    )
+    games = models.PositiveIntegerField(default=0)
+    wins = models.PositiveIntegerField(default=0)
+    draws = models.PositiveIntegerField(default=0)
+    losses = models.PositiveIntegerField(default=0)
+    user_rating_sum = models.IntegerField(default=0)
+    opponent_rating_sum = models.IntegerField(default=0)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=[
+                    "user",
+                    "period",
+                    "eco",
+                    "user_color",
+                    "time_class",
+                ],
+                name="unique_user_period_eco_color_tc",
+            )
+        ]
+        indexes = [
+            models.Index(fields=["user", "period"]),
+        ]
+        ordering = ["-period"]
+
+    def __str__(self):
+        return (
+            f"{self.user} - {self.period:%Y-%m} - {self.eco or '?'} "
+            f"({self.user_color}{'/' + self.time_class if self.time_class else ''})"
+        )

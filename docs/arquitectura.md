@@ -10,8 +10,16 @@ entrena-chess/
 │   ├── wsgi.py
 │   └── asgi.py
 ├── chess_mentor/          # App principal (label de Django: "chess")
-│   ├── models.py          # Modelos de dominio
+│   ├── models.py          # Modelos de dominio (+ partidas y cuentas externas)
 │   ├── views.py           # Vistas de entrenamiento, historial y documentos
+│   ├── games_views.py     # Vistas de cuentas, aperturas y Opening Explorer
+│   ├── games/             # Repositorio de partidas y análisis de aperturas
+│   │   ├── normalizer.py  # PGN/NDJSON -> dict normalizado (puro)
+│   │   ├── importers.py   # Clientes Lichess/Chess.com (reintentos, cursor)
+│   │   ├── service.py     # Sync por usuario, dedup, retención, stats mensuales
+│   │   ├── opening.py     # Árbol/grafo Zobrist y transposiciones
+│   │   ├── stats.py       # Métricas puras y diagnóstico
+│   │   └── report.py      # Filtros, agregados, dashboard y explorador
 │   ├── solitaire_views.py # Vistas de Chess Solitaire
 │   ├── urls.py            # Rutas de la app
 │   ├── forms.py           # Formulario de configuración del plan
@@ -24,7 +32,8 @@ entrena-chess/
 │   ├── utils.py           # Selección de puzzles, Elo adaptativo, Vision Rush
 │   ├── signals.py         # Creación automática de Elo/ThemeElo/temas del ciclo
 │   ├── templatetags/      # static_version, dict_filters
-│   ├── management/commands/  # sync_themes, ensure_theme_elos, prepare_solitaire_games
+│   ├── management/commands/  # sync_themes, ensure_theme_elos, prepare_solitaire_games,
+│   │                         # sync_chess_games, apply_games_retention
 │   ├── migrations/        # Migraciones (no modificar las existentes)
 │   └── templates/         # Templates HTML (+ subcarpeta chess/ para el tablero)
 ├── static/                # CSS, JS y recursos del design system
@@ -83,6 +92,13 @@ Capa de acceso a la base de puzzles de Lichess:
 Ver [modelo-de-datos.md](./modelo-de-datos.md) para las entidades y
 [modos-de-entrenamiento.md](./modos-de-entrenamiento.md) para el uso de cada
 método.
+
+### `chess_mentor/games/` — repositorio de partidas y aperturas
+
+Capa transversal para importar y analizar partidas. `ExternalAccount` guarda
+el cursor de cada cuenta; `ChessGame` es el repositorio central reutilizable;
+`ImportedGameId`, `SyncRun` y `MonthlyOpeningStat` completan deduplicación,
+trazabilidad y estadísticas históricas. Ver [aperturas.md](./aperturas.md).
 
 ### `chess_mentor/utils.py`
 

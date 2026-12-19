@@ -62,6 +62,34 @@ que indiques). Ver [solitaire.md](./solitaire.md#12-actualización-de-la-bibliot
 
 Ver [solitaire.md](./solitaire.md) para el detalle completo.
 
+### `python manage.py sync_chess_games`
+
+Sincroniza las partidas de las cuentas activas de Lichess y Chess.com. Es
+idempotente y registra cada ejecución en `SyncRun`.
+
+```bash
+python manage.py sync_chess_games              # todos los usuarios con cuentas activas
+python manage.py sync_chess_games --user alice  # solo un usuario
+python manage.py sync_chess_games --force       # ignora el intervalo de 24 h
+```
+
+La sincronización habitual es por usuario y perezosa al abrir Aperturas, o
+manual con el botón «Sincronizar ahora». Este comando queda para uso admin o
+como tarea programada opcional en PythonAnywhere. Ver
+[aperturas.md](./aperturas.md).
+
+### `python manage.py apply_games_retention`
+
+Aplica la política de retención: elimina partidas de más de ~12 meses
+(`CHESS_GAMES_MAX_AGE_DAYS`) y conserva como máximo 500 recientes por usuario
+de forma conjunta entre plataformas (`CHESS_GAMES_MAX_GAMES`). Conserva las
+estadísticas históricas y los IDs importados.
+
+```bash
+python manage.py apply_games_retention
+python manage.py apply_games_retention --user alice
+```
+
 ## Scripts de la raíz
 
 ### `run.sh`

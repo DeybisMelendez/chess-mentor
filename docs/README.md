@@ -16,6 +16,9 @@ público de puzzles de **Lichess**.
 - **Blitz Tactics** (estilo Puzzle Rush/Puzzle Storm): contrarreloj con fallos.
 - **Vision Rush**: ejercicios de percepción del tablero generados al vuelo.
 - **Entrenamiento libre**: puzzles por tema y dificultad, sin afectar el Elo.
+- **Repositorio de partidas y aperturas**: importa partidas de Lichess y
+  Chess.com, aplica retención (500 recientes / 12 meses) y analiza el
+  rendimiento en aperturas y variantes con un explorador interactivo.
 - **Biblioteca de documentos**: PDFs con categorías y etiquetas.
 - **Progreso**: historial de ciclos, gráficas de Elo y vista de temas.
 
@@ -38,6 +41,7 @@ público de puzzles de **Lichess**.
 | [modelo-de-datos.md](./modelo-de-datos.md) | Modelos, relaciones y sistema Elo. |
 | [modos-de-entrenamiento.md](./modos-de-entrenamiento.md) | Ciclo semanal, Blitz, Vision Rush, entrenamiento libre y documentos. |
 | [solitaire.md](./solitaire.md) | Chess Solitaire: preparación offline con Stockfish, base y entrenamiento. |
+| [aperturas.md](./aperturas.md) | Repositorio central de partidas, importación Lichess/Chess.com, retención, análisis de aperturas y Opening Explorer. |
 | [frontend.md](./frontend.md) | Design system, tablero, drawer y estáticos. |
 | [endpoints.md](./endpoints.md) | Rutas y endpoints JSON. |
 | [comandos.md](./comandos.md) | Comandos de gestión y scripts auxiliares. |

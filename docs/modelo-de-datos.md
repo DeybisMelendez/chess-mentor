@@ -180,6 +180,55 @@ ver la sesión** contra el análisis vigente (ver
 | `time_taken` | Tiempo en segundos que tardó el usuario en elegir la jugada. |
 | `created_at` | Marca de tiempo. |
 
+## Repositorio central de partidas y aperturas
+
+**`ExternalAccount`** — cuenta de Lichess o Chess.com del usuario.
+
+| Campo | Descripción |
+| --- | --- |
+| `platform` | `lichess` o `chesscom`. |
+| `username` | Normalizado a minúsculas. Único por `(user, platform, username)`. |
+| `is_active` | Activa o desactiva la sincronización. |
+| `status` | `idle`, `syncing` o `error`. |
+| `last_synced_at`, `last_attempt_at` | Última sync correcta y último intento (éxito o error, usado para el throttle). |
+| `last_error` | Último error de la cuenta. |
+| `cursor` | JSON propio de la plataforma (`since` en Lichess, `last_month` en Chess.com). |
+
+**`ChessGame`** — modelo central de partida (reutilizable por otros módulos).
+
+| Campo | Descripción |
+| --- | --- |
+| `user`, `account` | Dueño y cuenta de origen (`account` puede ser nulo, p. ej. PGN futuro). |
+| `source_platform` | `lichess`, `chesscom` o `pgn`. |
+| `external_game_id` | ID en la fuente. Único por `(account, external_game_id)`. |
+| `played_at` | Fecha/hora UTC de creación de la partida. |
+| `white_player`, `black_player`, `white_rating`, `black_rating` | Datos de los jugadores. |
+| `user_color` | `w` o `b`. |
+| `result` | `win`, `draw`, `loss` o `unknown` **desde la perspectiva del usuario**. |
+| `result_raw` | Resultado original (`1-0`, `0-1`, `1/2-1/2`, `*`). |
+| `time_control`, `time_class` | Control textual y ritmo (`bullet`/`blitz`/`rapid`/`classical`/`correspondence`/`other`). |
+| `eco`, `opening_name` | Apertura informada por la fuente. |
+| `moves`, `plies` | Jugadas en UCI y número de plies (para el árbol sin reparsear PGN). |
+| `pgn` | PGN original. |
+
+Índices: `(user, played_at)`, `(user, result)`, `(user, time_class)`,
+`(user, eco)`, `(user, user_color)`.
+
+**`ImportedGameId`** — `(account, external_game_id)` ya procesado; sobrevive a
+la retención para no reimportar. Único por `(account, external_game_id)`.
+
+**`SyncRun`** — registro de cada sincronización: `user` (nulo en masiva),
+`status`, `started_at`, `finished_at`, `accounts_processed`, `games_imported`,
+`games_duplicated`, `games_deleted`, `summary` (JSON) y `error`.
+
+**`MonthlyOpeningStat`** — agregado histórico mensual permanente: `user`,
+`period` (día 1 del mes), `eco`, `opening_name`, `user_color`
+(`w`/`b`/`all`), `time_class` (`""` = todos los ritmos; o `blitz`/`rapid`/…),
+`games`, `wins`, `draws`, `losses`, `user_rating_sum`,
+`opponent_rating_sum`. Único por
+`(user, period, eco, user_color, time_class)`. Por cada partida se acumulan
+cuatro filas (color/`all` × ritmo/`all`).
+
 ## Señales (`signals.py`)
 
 - **Nuevo usuario** → crea su `Elo` y un `ThemeElo` por cada tema existente.

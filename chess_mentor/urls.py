@@ -1,7 +1,7 @@
 from django.urls import path
 from django.views.generic import RedirectView
 
-from . import solitaire_views, views
+from . import games_views, solitaire_views, views
 
 urlpatterns = [
     # Home / Dashboard
@@ -92,4 +92,24 @@ urlpatterns = [
 
     # Analysis
     path("analysis/", views.analysis, name="analysis"),
+
+    # Aperturas y cuentas externas de partidas
+    path("aperturas/", games_views.opening_dashboard,
+         name="opening_dashboard"),
+    path("aperturas/explorador/", games_views.opening_explorer,
+         name="opening_explorer"),
+    path("aperturas/explorador/nodo/", games_views.opening_explorer_node,
+         name="opening_explorer_node"),
+    path("aperturas/cuentas/", games_views.accounts_list,
+         name="accounts_list"),
+    path("aperturas/cuentas/agregar/", games_views.account_add,
+         name="account_add"),
+    path("aperturas/cuentas/<int:account_id>/toggle/",
+         games_views.account_toggle, name="account_toggle"),
+    path("aperturas/cuentas/<int:account_id>/eliminar/",
+         games_views.account_delete, name="account_delete"),
+    path("aperturas/sincronizar/", games_views.sync_now,
+         name="sync_now"),
+    path("aperturas/apertura/<str:eco>/", games_views.opening_report,
+         name="opening_report"),
 ]

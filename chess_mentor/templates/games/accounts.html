@@ -1,0 +1,173 @@
+{% extends "base.html" %}
+{% block title %}Cuentas de partidas{% endblock %}
+
+{% block content %}
+<article>
+    <header class="text-center">
+        <h2>Cuentas de partidas</h2>
+        <p class="muted">
+            Vincula tus cuentas de Lichess y Chess.com para importar
+            automáticamente tus partidas recientes. La sincronización se
+            ejecuta al abrir Aperturas (como mucho una vez al día) o cuando
+            pulsas «Sincronizar ahora».
+        </p>
+    </header>
+
+    <div class="row row-wrap mt-5">
+        <a href="{% url 'opening_dashboard' %}" class="btn btn--outline">
+            Mi rendimiento en aperturas
+        </a>
+        <a href="{% url 'opening_explorer' %}" class="btn btn--outline">
+            Opening Explorer
+        </a>
+    </div>
+
+    <section class="panel panel--pad-lg mt-5">
+        <h4>Vincular cuenta</h4>
+        <form method="post" action="{% url 'account_add' %}" class="filter-row mt-3">
+            {% csrf_token %}
+            <label>
+                Plataforma
+                <select name="platform" required>
+                    {% for value, label in platform_choices %}
+                    <option value="{{ value }}">{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </label>
+            <label>
+                Usuario
+                <input
+                    type="text"
+                    name="username"
+                    maxlength="50"
+                    required
+                    placeholder="tu_usuario"
+                    autocomplete="off"
+                >
+            </label>
+            <button type="submit" class="btn btn--primary">Vincular cuenta</button>
+        </form>
+        <p class="muted text-sm mt-3">
+            Se usa la API pública de cada plataforma; no se piden credenciales.
+        </p>
+    </section>
+
+    <section class="mt-6">
+        <div class="row row-between row-wrap">
+            <h4>Cuentas vinculadas</h4>
+            <form method="post" action="{% url 'sync_now' %}">
+                {% csrf_token %}
+                <button type="submit" class="btn btn--primary">Sincronizar ahora</button>
+            </form>
+        </div>
+
+        {% if accounts %}
+        <div class="table-wrap mt-3">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Plataforma</th>
+                        <th>Usuario</th>
+                        <th>Estado</th>
+                        <th>Última sincronización</th>
+                        <th>Error</th>
+                        <th>Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for account in accounts %}
+                    <tr>
+                        <td>{{ account.get_platform_display }}</td>
+                        <td>{{ account.username }}</td>
+                        <td>
+                            {% if account.is_active %}
+                            <span class="badge badge--success">Activa</span>
+                            {% else %}
+                            <span class="badge badge--muted">Desactivada</span>
+                            {% endif %}
+                            <span class="muted text-sm">{{ account.get_status_display }}</span>
+                        </td>
+                        <td>
+                            {% if account.last_synced_at %}
+                            {{ account.last_synced_at|date:"d/m/Y H:i" }}
+                            {% else %}
+                            <span class="muted">Nunca</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-red text-sm">{{ account.last_error|default:"" }}</td>
+                        <td>
+                            <form
+                                method="post"
+                                action="{% url 'account_toggle' account.id %}"
+                                class="inline-form"
+                            >
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn--ghost btn--sm">
+                                    {% if account.is_active %}Desactivar{% else %}Activar{% endif %}
+                                </button>
+                            </form>
+                            <form
+                                method="post"
+                                action="{% url 'account_delete' account.id %}"
+                                class="inline-form"
+                                data-confirm="¿Eliminar esta cuenta y sus partidas importadas?"
+                            >
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn--danger btn--sm">Eliminar</button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <p class="empty-state mt-3">Todavía no has vinculado ninguna cuenta.</p>
+        {% endif %}
+    </section>
+
+    {% if last_runs %}
+    <section class="mt-6">
+        <h4>Sincronizaciones recientes</h4>
+        <div class="table-wrap mt-3">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Inicio</th>
+                        <th>Estado</th>
+                        <th>Cuentas</th>
+                        <th>Importadas</th>
+                        <th>Duplicadas</th>
+                        <th>Eliminadas</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for run in last_runs %}
+                    <tr>
+                        <td>{{ run.started_at|date:"d/m/Y H:i" }}</td>
+                        <td>{{ run.get_status_display }}</td>
+                        <td>{{ run.accounts_processed }}</td>
+                        <td>{{ run.games_imported }}</td>
+                        <td>{{ run.games_duplicated }}</td>
+                        <td>{{ run.games_deleted }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+    {% endif %}
+</article>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    document.querySelectorAll("form[data-confirm]").forEach(function (form) {
+        form.addEventListener("submit", function (event) {
+            if (!window.confirm(form.dataset.confirm)) {
+                event.preventDefault();
+            }
+        });
+    });
+});
+</script>
+{% endblock %}

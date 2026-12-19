@@ -76,6 +76,23 @@ estilo vive en `static/style.css` (design system) y `static/drawer.css`
   dibuja los marcadores de colores sobre el tablero; lo usan
   `SolitaireSession` y el replayer de resultados.
 
+## Aperturas y Opening Explorer
+
+- **Sin AlpineJS**: las páginas del módulo de aperturas usan HTML plano y
+  **JavaScript vanilla** (módulo ES `static/js/chess/opening-explorer.js`).
+  Reutilizan el tablero `<chess-board>` en modo lectura y el adaptador `Board`
+  existente para mostrar posiciones; no introducen frameworks nuevos.
+- **Clases nuevas** en `style.css` (sección «Aperturas»): `.opening-layout`
+  (rejilla tablero + estadísticas; una columna en ≤992px), `.opening-moves`
+  (secuencia SAN con `font-family` mono), `.continuation-item` (botón de
+  continuación con `.continuation-item__move` y `__meta`),
+  `.confidence-badge` con modificadores `--insufficient`, `--low`,
+  `--moderate`, `--high`, `.badge--muted`, `.badge--warning`,
+  `.diagnosis-item`, `.inline-form`, `.messages` (mensajes de Django en
+  `base.html`) y `.stat__value--text`.
+- El JS escapa los datos externos (nombres de jugadores, aperturas) antes de
+  insertarlos en el DOM.
+
 ## Tablero de ajedrez
 
 El tablero se implementa con **Chessboard Element** (`<chess-board>`, variante

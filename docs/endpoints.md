@@ -69,6 +69,72 @@ apertura), `result`, `year`, `eco` y `page`. Cada partida se inicia con
 `POST /solitaire/new/` enviando `game_id`; si se omite, la partida es
 aleatoria. El color siempre se asigna automáticamente.
 
+## Repositorio de partidas, aperturas y Opening Explorer
+
+Todas requieren sesión iniciada y operan solo sobre el usuario autenticado.
+
+| Método | Ruta | Vista (`name`) | Descripción |
+| --- | --- | --- | --- |
+| GET | `/aperturas/` | `opening_dashboard` | Dashboard «Mi rendimiento en aperturas» (sync perezosa si toca). |
+| GET | `/aperturas/apertura/<eco>/` | `opening_report` | Reporte por apertura; admite `opening` y `moves` (navegación de continuaciones). |
+| GET | `/aperturas/explorador/` | `opening_explorer` | Página del Opening Explorer. |
+| GET | `/aperturas/explorador/nodo/` | `opening_explorer_node` | JSON del nodo: `moves`, filtros y `page`. |
+| GET | `/aperturas/cuentas/` | `accounts_list` | Listado/gestión de cuentas vinculadas y sync recientes. |
+| POST | `/aperturas/cuentas/agregar/` | `account_add` | Valida y vincula una cuenta (`platform`, `username`). |
+| POST | `/aperturas/cuentas/<id>/toggle/` | `account_toggle` | Activa/desactiva la sincronización. |
+| POST | `/aperturas/cuentas/<id>/eliminar/` | `account_delete` | Elimina la cuenta y sus partidas importadas. |
+| POST | `/aperturas/sincronizar/` | `sync_now` | Fuerza la sincronización del usuario. |
+
+Filtros comunes (`GET`): `color` (`w`/`b`), `platform`
+(`lichess`/`chesscom`/`pgn`), `time_class`, `date_from`, `date_to`,
+`opp_rating_min`, `opp_rating_max`, `eco`, `opening`, `min_games`, `sort`
+(`games_desc`/`score_desc`/`score_asc`/`losses_desc`).
+
+### `GET /aperturas/explorador/nodo/`
+
+Parámetros: `moves` (UCI separadas por comas), `page` y los filtros comunes.
+Respuesta:
+
+```json
+{
+  "status": "ok",
+  "fen": "...",
+  "key": "0x...",
+  "turn": "w",
+  "moves": ["e2e4"],
+  "san_path": ["e4"],
+  "move_number": 2,
+  "stats": {
+    "games": 12, "wins": 6, "draws": 3, "losses": 3,
+    "score": 62.5, "avg_opp_rating": 1520.0,
+    "evidence": "low", "confidence_label": "Baja"
+  },
+  "continuations": [
+    {
+      "uci": "e7e5", "san": "e5", "games": 8,
+      "wins": 4, "draws": 2, "losses": 2, "score": 62.5,
+      "avg_opp_rating": 1500.0, "evidence": "insufficient",
+      "confidence_label": "Datos insuficientes"
+    }
+  ],
+  "games": [
+    {
+      "id": 1, "white_player": "...", "black_player": "...",
+      "result": "win", "result_label": "Victoria", "user_color": "w",
+      "played_at": "2026-01-01T12:00:00+00:00", "eco": "C20",
+      "opening_name": "...", "time_class": "blitz",
+      "source_platform": "lichess"
+    }
+  ],
+  "games_total": 12,
+  "page": 1,
+  "has_next": false
+}
+```
+
+Error `400`: `{"status": "error", "message": "..."}` si la secuencia de
+jugadas es inválida o ilegal.
+
 ## Documentos
 
 | Método | Ruta | Vista | Acceso |

@@ -1,0 +1,369 @@
+{% extends "base.html" %}
+{% block title %}Mi rendimiento en aperturas{% endblock %}
+
+{% block content %}
+<article>
+    <header class="text-center">
+        <h2>Mi rendimiento en aperturas</h2>
+        <p class="muted">
+            Análisis de tus partidas reales importadas de Lichess y Chess.com.
+            Las aperturas y variantes se descubren automáticamente a partir de
+            tus movimientos.
+        </p>
+    </header>
+
+    <div class="row row-wrap mt-5">
+        <a href="{% url 'opening_explorer' %}" class="btn btn--primary">Opening Explorer</a>
+        <a href="{% url 'accounts_list' %}" class="btn btn--outline">Cuentas y sincronización</a>
+        <form method="post" action="{% url 'sync_now' %}">
+            {% csrf_token %}
+            <button type="submit" class="btn btn--ghost">Sincronizar ahora</button>
+        </form>
+    </div>
+
+    {% if not totals.games %}
+    <div class="empty-state mt-6">
+        <p><strong>Aún no hay partidas importadas.</strong></p>
+        <p class="muted">
+            Vincula tu cuenta de Lichess o Chess.com para empezar a analizar tus
+            aperturas.
+        </p>
+        <a href="{% url 'accounts_list' %}" class="btn btn--primary mt-3">Vincular cuenta</a>
+    </div>
+    {% else %}
+
+    <section class="panel panel--pad-lg mt-5">
+        <form method="get" action="{% url 'opening_dashboard' %}">
+            {% include "games/_filter_fields.html" %}
+        </form>
+    </section>
+
+    <div class="stats-grid">
+        <div class="stat">
+            <div class="stat__label">Partidas recientes</div>
+            <div class="stat__value">{{ totals.games }}</div>
+            <div class="stat__meta">según filtros activos</div>
+        </div>
+        <div class="stat">
+            <div class="stat__label">Con blancas</div>
+            <div class="stat__value">{% if color_stats.w %}{{ color_stats.w.games }}{% else %}0{% endif %}</div>
+            <div class="stat__meta">
+                {% if color_stats.w and color_stats.w.score is not None %}{{ color_stats.w.score|floatformat:1 }}% puntuación{% else %}—{% endif %}
+            </div>
+        </div>
+        <div class="stat">
+            <div class="stat__label">Con negras</div>
+            <div class="stat__value">{% if color_stats.b %}{{ color_stats.b.games }}{% else %}0{% endif %}</div>
+            <div class="stat__meta">
+                {% if color_stats.b and color_stats.b.score is not None %}{{ color_stats.b.score|floatformat:1 }}% puntuación{% else %}—{% endif %}
+            </div>
+        </div>
+        <div class="stat">
+            <div class="stat__label">Puntuación global</div>
+            <div class="stat__value">
+                {% if totals.score is not None %}{{ totals.score|floatformat:1 }}%{% else %}—{% endif %}
+            </div>
+            <div class="stat__meta">
+                esperado {% if totals.expected_pct is not None %}{{ totals.expected_pct|floatformat:1 }}%{% else %}—{% endif %}
+            </div>
+        </div>
+        <div class="stat">
+            <div class="stat__label">Aperturas utilizadas</div>
+            <div class="stat__value">{{ openings_count }}</div>
+            <div class="stat__meta">códigos ECO distintos</div>
+        </div>
+        <div class="stat">
+            <div class="stat__label">Variantes identificadas</div>
+            <div class="stat__value">{{ variants_count }}</div>
+            <div class="stat__meta">líneas nombradas distintas</div>
+        </div>
+        <div class="stat">
+            <div class="stat__label">Rating medio rival</div>
+            <div class="stat__value">
+                {% if totals.avg_opp_rating %}{{ totals.avg_opp_rating|floatformat:0 }}{% else %}—{% endif %}
+            </div>
+            <div class="stat__meta">de las partidas filtradas</div>
+        </div>
+        <div class="stat">
+            <div class="stat__label">Confianza</div>
+            <div class="stat__value stat__value--text">{{ totals.confidence_label }}</div>
+            <div class="stat__meta">{{ totals.evidence }}</div>
+        </div>
+    </div>
+
+    <div class="cols cols-2 mt-6">
+        <section class="panel">
+            <h4>Aperturas más fuertes</h4>
+            {% if strong %}
+            <div class="table-wrap mt-3">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>Apertura</th>
+                            <th>Partidas</th>
+                            <th>Puntuación</th>
+                            <th>Esperado</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for row in strong %}
+                        <tr>
+                            <td>
+                                <a href="{% url 'opening_report' row.eco %}?{% if query_base %}{{ query_base }}&{% endif %}opening={{ row.opening_name|urlencode }}">
+                                    {{ row.opening_name|default:row.eco }}
+                                </a>
+                                <span class="muted text-sm">{{ row.eco }}</span>
+                            </td>
+                            <td>{{ row.games }}</td>
+                            <td>{{ row.score|floatformat:1 }}%</td>
+                            <td>{% if row.expected_pct is not None %}{{ row.expected_pct|floatformat:1 }}%{% else %}—{% endif %}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <p class="muted mt-3">Sin datos suficientes todavía.</p>
+            {% endif %}
+        </section>
+
+        <section class="panel">
+            <h4>Aperturas problemáticas</h4>
+            {% if problematic %}
+            <div class="table-wrap mt-3">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>Apertura</th>
+                            <th>Partidas</th>
+                            <th>Puntuación</th>
+                            <th>Esperado</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for row in problematic %}
+                        <tr>
+                            <td>
+                                <a href="{% url 'opening_report' row.eco %}?{% if query_base %}{{ query_base }}&{% endif %}opening={{ row.opening_name|urlencode }}">
+                                    {{ row.opening_name|default:row.eco }}
+                                </a>
+                                <span class="muted text-sm">{{ row.eco }}</span>
+                            </td>
+                            <td>{{ row.games }}</td>
+                            <td>{{ row.score|floatformat:1 }}%</td>
+                            <td>{% if row.expected_pct is not None %}{{ row.expected_pct|floatformat:1 }}%{% else %}—{% endif %}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <p class="muted mt-3">Sin datos suficientes todavía.</p>
+            {% endif %}
+        </section>
+    </div>
+
+    <section class="mt-6">
+        <h4>Rendimiento por apertura</h4>
+        <div class="row row-wrap mt-3">
+            <span class="muted text-sm">Ordenar por:</span>
+            <a class="btn btn--ghost btn--sm" href="?{% if query_base_no_sort %}{{ query_base_no_sort }}&{% endif %}sort=games_desc">Mayor frecuencia</a>
+            <a class="btn btn--ghost btn--sm" href="?{% if query_base_no_sort %}{{ query_base_no_sort }}&{% endif %}sort=score_desc">Mayor puntuación</a>
+            <a class="btn btn--ghost btn--sm" href="?{% if query_base_no_sort %}{{ query_base_no_sort }}&{% endif %}sort=score_asc">Menor puntuación</a>
+            <a class="btn btn--ghost btn--sm" href="?{% if query_base_no_sort %}{{ query_base_no_sort }}&{% endif %}sort=losses_desc">Más derrotas</a>
+        </div>
+
+        {% if openings %}
+        <div class="table-wrap mt-3">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Apertura</th>
+                        <th>ECO</th>
+                        <th>Partidas</th>
+                        <th>V / T / D</th>
+                        <th>Puntuación</th>
+                        <th>Esperado</th>
+                        <th>Blancas</th>
+                        <th>Negras</th>
+                        <th>Rival medio</th>
+                        <th>Confianza</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in openings %}
+                    <tr>
+                        <td>
+                            <a href="{% url 'opening_report' row.eco %}?{% if query_base %}{{ query_base }}&{% endif %}opening={{ row.opening_name|urlencode }}">
+                                {{ row.opening_name|default:"(Sin nombre)" }}
+                            </a>
+                        </td>
+                        <td>{{ row.eco|default:"—" }}</td>
+                        <td>{{ row.games }}</td>
+                        <td>{{ row.wins }} / {{ row.draws }} / {{ row.losses }}</td>
+                        <td>{% if row.score is not None %}{{ row.score|floatformat:1 }}%{% else %}—{% endif %}</td>
+                        <td>{% if row.expected_pct is not None %}{{ row.expected_pct|floatformat:1 }}%{% else %}—{% endif %}</td>
+                        <td>
+                            {% if row.by_color.w %}
+                            {{ row.by_color.w.games }} · {% if row.by_color.w.score is not None %}{{ row.by_color.w.score|floatformat:0 }}%{% else %}—{% endif %}
+                            {% else %}—{% endif %}
+                        </td>
+                        <td>
+                            {% if row.by_color.b %}
+                            {{ row.by_color.b.games }} · {% if row.by_color.b.score is not None %}{{ row.by_color.b.score|floatformat:0 }}%{% else %}—{% endif %}
+                            {% else %}—{% endif %}
+                        </td>
+                        <td>{% if row.avg_opp_rating %}{{ row.avg_opp_rating|floatformat:0 }}{% else %}—{% endif %}</td>
+                        <td>
+                            <span class="confidence-badge confidence-badge--{{ row.evidence }}">{{ row.confidence_label }}</span>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <p class="empty-state mt-3">No hay aperturas con los filtros seleccionados.</p>
+        {% endif %}
+    </section>
+
+    <section class="mt-6">
+        <h4>Diagnóstico y recomendaciones de estudio</h4>
+        <p class="muted text-sm">
+            Las recomendaciones solo se basan en resultados con evidencia
+            suficiente; las muestras pequeñas se marcan como datos
+            insuficientes.
+        </p>
+
+        {% for title, description, items in diagnosis_sections %}
+        <div class="panel mt-5">
+            <h5 class="mb-3">{{ title }}</h5>
+            <p class="muted text-sm">{{ description }}</p>
+            {% if items %}
+            <ul class="plain-list mt-3">
+                {% for item in items %}
+                <li class="list-row diagnosis-item">
+                    <div>
+                        <strong>
+                            {% if item.opening_name %}{{ item.opening_name }}{% elif item.path %}{{ item.path }}{% else %}{{ item.eco }}{% endif %}
+                        </strong>
+                        <span class="muted text-sm">
+                            ({% if item.eco %}{{ item.eco }} · {% endif %}{% if item.color %}{% if item.color == 'w' %}Blancas{% else %}Negras{% endif %}{% if item.time_class_label %} · {% endif %}{% endif %}{% if item.time_class_label %}{{ item.time_class_label }}{% endif %})
+                        </span>
+                        <p class="text-sm mb-0">{{ item.reason }}</p>
+                        <p class="text-sm muted mb-0">Acción: {{ item.action }}</p>
+                    </div>
+                    <div class="text-center">
+                        <span class="badge badge--info">{{ item.games }} part.</span>
+                        {% if item.score is not None %}
+                        <span class="badge badge--accent">{{ item.score|floatformat:1 }}%</span>
+                        {% endif %}
+                        <span class="confidence-badge confidence-badge--{{ item.evidence }}">{{ item.confidence_label }}</span>
+                    </div>
+                </li>
+                {% endfor %}
+            </ul>
+            {% else %}
+            <p class="muted text-sm mt-3">Sin recomendaciones por ahora.</p>
+            {% endif %}
+        </div>
+        {% endfor %}
+    </section>
+
+    <div class="cols cols-2 mt-6">
+        <section class="panel">
+            <h4>Distribución por plataforma</h4>
+            <div class="table-wrap mt-3">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>Plataforma</th>
+                            <th>Partidas</th>
+                            <th>Puntuación</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for row in by_platform %}
+                        <tr>
+                            <td>
+                                {% if row.source_platform == 'lichess' %}Lichess
+                                {% elif row.source_platform == 'chesscom' %}Chess.com
+                                {% elif row.source_platform == 'pgn' %}PGN
+                                {% else %}{{ row.source_platform }}{% endif %}
+                            </td>
+                            <td>{{ row.games }}</td>
+                            <td>{% if row.score is not None %}{{ row.score|floatformat:1 }}%{% else %}—{% endif %}</td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="3" class="muted text-center">Sin datos.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <section class="panel">
+            <h4>Distribución por ritmo de juego</h4>
+            <div class="table-wrap mt-3">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>Ritmo</th>
+                            <th>Partidas</th>
+                            <th>Puntuación</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for row in by_time_class %}
+                        <tr>
+                            <td>
+                                {% if row.time_class == 'other' %}Otros
+                                {% elif row.time_class %}{{ row.time_class|capfirst }}
+                                {% else %}Sin clasificar{% endif %}
+                            </td>
+                            <td>{{ row.games }}</td>
+                            <td>{% if row.score is not None %}{{ row.score|floatformat:1 }}%{% else %}—{% endif %}</td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="3" class="muted text-center">Sin datos.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </div>
+
+    <section class="mt-6">
+        <h4>Evolución del rendimiento</h4>
+        <div class="table-wrap mt-3">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Mes</th>
+                        <th>Partidas</th>
+                        <th>V / T / D</th>
+                        <th>Puntuación</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in evolution %}
+                    <tr>
+                        <td>{{ row.label }}</td>
+                        <td>{{ row.games }}</td>
+                        <td>{{ row.wins }} / {{ row.draws }} / {{ row.losses }}</td>
+                        <td>{% if row.score is not None %}{{ row.score|floatformat:1 }}%{% else %}—{% endif %}</td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="4" class="muted text-center">
+                            Aún no hay historial mensual.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+    {% endif %}
+</article>
+{% endblock %}

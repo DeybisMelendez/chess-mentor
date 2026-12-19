@@ -15,6 +15,15 @@
 <body>
     {% include 'nav.html' %}
     <main class="page">
+        {% if messages %}
+        <div class="messages" role="status">
+            {% for message in messages %}
+            <div class="messages__item messages__item--{{ message.tags|default:'info' }}">
+                {{ message }}
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
         {% block content %}
         {% endblock %}
     </main>

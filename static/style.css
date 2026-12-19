@@ -2110,6 +2110,183 @@ chess-board::part(board) {
 }
 
 /* --------------------------------------------------------------------------
+   19b. Aperturas: cuentas, reporte y Opening Explorer
+   -------------------------------------------------------------------------- */
+
+/* Mensajes globales (Django messages) */
+.messages {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cm-space-2);
+  margin: 0 0 var(--cm-space-4);
+}
+
+.messages__item {
+  padding: var(--cm-space-3) var(--cm-space-4);
+  border: 1px solid var(--cm-border);
+  border-radius: var(--cm-radius-md);
+  background: var(--cm-surface);
+  font-size: 0.9375rem;
+}
+
+.messages__item--success {
+  border-color: var(--cm-success-border);
+  background: var(--cm-success-soft);
+  color: var(--cm-success-strong);
+}
+
+.messages__item--error {
+  border-color: var(--cm-danger-border);
+  background: var(--cm-danger-soft);
+  color: var(--cm-danger-strong);
+}
+
+.messages__item--warning {
+  border-color: var(--cm-warning-border);
+  background: var(--cm-warning-soft);
+  color: var(--cm-warning-strong);
+}
+
+.messages__item--info {
+  border-color: var(--cm-info-border);
+  background: var(--cm-info-soft);
+  color: var(--cm-info-strong);
+}
+
+/* Badges adicionales para el módulo de aperturas */
+.badge--muted {
+  border-color: var(--cm-border);
+  background: var(--cm-surface-2);
+  color: var(--cm-text-muted);
+}
+
+.badge--warning {
+  border-color: var(--cm-warning-border);
+  background: var(--cm-warning-soft);
+  color: var(--cm-warning-strong);
+}
+
+/* Texto dentro de una tarjeta de estadística (p. ej. "Media") */
+.stat__value--text {
+  font-size: 1.15rem;
+}
+
+.inline-form {
+  display: inline-block;
+  margin: 0 0.25rem 0.25rem 0;
+}
+
+.diagnosis-item {
+  align-items: flex-start;
+}
+
+/* Layout del explorador: tablero + panel de estadísticas */
+.opening-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(280px, 380px);
+  gap: var(--cm-space-5);
+  align-items: start;
+}
+
+.opening-layout__board {
+  min-width: 0;
+}
+
+.opening-layout__stats {
+  min-width: 0;
+}
+
+@media (max-width: 992px) {
+  .opening-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Lista de continuaciones del explorador */
+.continuation-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--cm-space-3);
+  width: 100%;
+  margin: 0 0 var(--cm-space-2);
+  padding: var(--cm-space-2) var(--cm-space-3);
+  border: 1px solid var(--cm-border);
+  border-radius: var(--cm-radius-md);
+  background: var(--cm-surface-2);
+  color: var(--cm-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color var(--cm-transition),
+    background var(--cm-transition);
+}
+
+.continuation-item:hover {
+  border-color: var(--cm-accent);
+  background: var(--cm-accent-soft);
+}
+
+.continuation-item__move {
+  font-weight: 700;
+  font-size: 1.05rem;
+}
+
+.continuation-item__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--cm-space-1);
+  color: var(--cm-text-soft);
+}
+
+/* Secuencia de jugadas en notación algebraica */
+.opening-moves {
+  font-family: var(--cm-font-mono);
+  line-height: 1.7;
+  word-break: break-word;
+}
+
+/* Insignia de confianza estadística */
+.confidence-badge {
+  display: inline-block;
+  padding: 0.1rem 0.5rem;
+  border: 1px solid var(--cm-border);
+  border-radius: var(--cm-radius-full);
+  background: var(--cm-surface-2);
+  color: var(--cm-text-muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.confidence-badge--insufficient {
+  border-color: var(--cm-border);
+  background: var(--cm-surface-2);
+  color: var(--cm-text-muted);
+}
+
+.confidence-badge--low {
+  border-color: var(--cm-warning-border);
+  background: var(--cm-warning-soft);
+  color: var(--cm-warning-strong);
+}
+
+.confidence-badge--moderate {
+  border-color: var(--cm-info-border);
+  background: var(--cm-info-soft);
+  color: var(--cm-info-strong);
+}
+
+.confidence-badge--high {
+  border-color: var(--cm-success-border);
+  background: var(--cm-success-soft);
+  color: var(--cm-success-strong);
+}
+
+/* --------------------------------------------------------------------------
    20. Responsive
    -------------------------------------------------------------------------- */
 @media (max-width: 992px) {

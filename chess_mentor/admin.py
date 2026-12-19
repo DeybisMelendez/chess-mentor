@@ -2,10 +2,11 @@ from django.contrib import admin
 from django.contrib.auth import get_user_model
 
 from .models import (ActiveExercise, BlitzTacticsAttempt, BlitzTacticsSession,
-                     Document, DocumentCategory, DocumentTag, Elo,
-                     EloSnapshot, FreeActiveExercise, FreePuzzleAttempt,
+                     ChessGame, Document, DocumentCategory, DocumentTag, Elo,
+                     EloSnapshot, ExternalAccount, FreeActiveExercise,
+                     FreePuzzleAttempt, ImportedGameId, MonthlyOpeningStat,
                      PuzzleAttempt, RetryPuzzle, SolitaireAttempt,
-                     SolitaireSession, Theme, ThemeCategory,
+                     SolitaireSession, SyncRun, Theme, ThemeCategory,
                      ThemeElo, TrainingCycle, TrainingCycleTheme,
                      TrainingPlanConfig,
                      VisionRushAttempt, VisionRushSession)
@@ -434,3 +435,112 @@ class SolitaireAttemptAdmin(admin.ModelAdmin):
     autocomplete_fields = ("session",)
     date_hierarchy = "created_at"
     list_select_related = ("session", "session__user")
+
+
+@admin.register(ExternalAccount)
+class ExternalAccountAdmin(admin.ModelAdmin):
+    list_display = (
+        "user",
+        "platform",
+        "username",
+        "is_active",
+        "status",
+        "last_synced_at",
+    )
+    list_filter = ("platform", "is_active", "status")
+    search_fields = ("username", "user__username", "user__email")
+    readonly_fields = (
+        "created_at",
+        "updated_at",
+        "last_synced_at",
+        "last_attempt_at",
+    )
+    autocomplete_fields = ("user",)
+    list_select_related = ("user",)
+
+
+@admin.register(ChessGame)
+class ChessGameAdmin(admin.ModelAdmin):
+    list_display = (
+        "user",
+        "source_platform",
+        "played_at",
+        "white_player",
+        "black_player",
+        "user_color",
+        "result",
+        "time_class",
+        "eco",
+    )
+    list_filter = (
+        "source_platform",
+        "result",
+        "user_color",
+        "time_class",
+        "played_at",
+    )
+    search_fields = (
+        "user__username",
+        "white_player",
+        "black_player",
+        "opening_name",
+        "external_game_id",
+    )
+    readonly_fields = ("created_at", "moves", "plies")
+    autocomplete_fields = ("user", "account")
+    date_hierarchy = "played_at"
+    list_select_related = ("user", "account")
+
+
+@admin.register(ImportedGameId)
+class ImportedGameIdAdmin(admin.ModelAdmin):
+    list_display = ("account", "external_game_id", "imported_at")
+    search_fields = ("external_game_id", "account__username")
+    readonly_fields = ("imported_at",)
+    autocomplete_fields = ("account",)
+    list_select_related = ("account",)
+
+
+@admin.register(SyncRun)
+class SyncRunAdmin(admin.ModelAdmin):
+    list_display = (
+        "user",
+        "status",
+        "started_at",
+        "finished_at",
+        "accounts_processed",
+        "games_imported",
+        "games_duplicated",
+        "games_deleted",
+    )
+    list_filter = ("status", "started_at")
+    search_fields = ("user__username", "user__email")
+    readonly_fields = (
+        "started_at",
+        "finished_at",
+        "summary",
+    )
+    autocomplete_fields = ("user",)
+    date_hierarchy = "started_at"
+    list_select_related = ("user",)
+
+
+@admin.register(MonthlyOpeningStat)
+class MonthlyOpeningStatAdmin(admin.ModelAdmin):
+    list_display = (
+        "user",
+        "period",
+        "eco",
+        "opening_name",
+        "user_color",
+        "time_class",
+        "games",
+        "wins",
+        "draws",
+        "losses",
+    )
+    list_filter = ("period", "eco", "user_color", "time_class")
+    search_fields = ("user__username", "opening_name", "eco")
+    autocomplete_fields = ("user",)
+    date_hierarchy = "period"
+    list_select_related = ("user",)
