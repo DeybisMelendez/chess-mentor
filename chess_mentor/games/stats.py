@@ -8,7 +8,8 @@ pasan como parámetros (las vistas los leen de ``settings``).
 import math
 
 # Umbrales por defecto de evidencia (partidas): baja, media, alta.
-DEFAULT_EVIDENCE = (10, 30, 100)
+# Se usan solo como respaldo; en la app los valores reales vienen de settings.
+DEFAULT_EVIDENCE = (5, 20, 60)
 
 # Diferencia (puntos porcentuales) frente al esperado para considerar una
 # apertura fuerte o problemática con evidencia suficiente.
@@ -33,6 +34,26 @@ def expected_score(user_rating, opponent_rating):
     if not user_rating or not opponent_rating:
         return None
     return 1 / (1 + 10 ** ((opponent_rating - user_rating) / 400))
+
+
+def performance_rating(score_value, avg_opp_rating):
+    """
+    Elo de rendimiento equivalente (performance rating).
+
+    Devuelve el Elo que el usuario debería tener para que su puntuación real
+    ``score_value`` (0..100) fuera la esperada frente a un rival de rating
+    ``avg_opp_rating``. Se obtiene invirtiendo la fórmula Elo:
+
+        R = opp − 400 · log10(1/s − 1)
+
+    Con 0 % o 100 % la fórmula diverge, así que ``s`` se limita a
+    ``[0.005, 0.995]`` (equivalente a ±~460 Elo respecto al rival medio).
+    Devuelve ``None`` si falta la puntuación o el rating del rival.
+    """
+    if score_value is None or not avg_opp_rating:
+        return None
+    s = min(max(score_value / 100.0, 0.005), 0.995)
+    return round(avg_opp_rating - 400 * math.log10(1.0 / s - 1.0))
 
 
 def wilson_lower(wins, games, z=1.96):
@@ -96,12 +117,13 @@ def performance_verdict(
     """
     Clasifica el rendimiento de una apertura/variante.
 
-    Solo emite ``strong``/``problematic`` con evidencia al menos moderada;
-    con muestras pequeñas devuelve ``insufficient`` para no sacar conclusiones
+    Solo emite ``strong``/``problematic`` con evidencia suficiente (desde
+    ``low``, es decir, al menos ``thresholds[0]`` partidas); con muestras por
+    debajo de ese umbral devuelve ``insufficient`` para no sacar conclusiones
     de porcentajes aislados.
     """
     level = evidence_level(games, thresholds)
-    if level in ("insufficient", "low"):
+    if level == "insufficient":
         return VERDICT_INSUFFICIENT
     expected = 50.0 if expected_pct is None else expected_pct
     actual = 50.0 if score_value is None else score_value
@@ -158,6 +180,7 @@ def aggregate_metrics(row, thresholds=DEFAULT_EVIDENCE):
     return {
         "score": actual,
         "expected_pct": expected_pct,
+        "performance": performance_rating(actual, row.get("avg_opp_rating")),
         "smoothed": round(smoothed_score(wins, draws, games), 1),
         "wilson_lower": round(wilson_lower(wins, games) * 100, 1),
         "evidence": level,

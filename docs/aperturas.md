@@ -165,26 +165,38 @@ independiente `apply_games_retention`:
 
 `/aperturas/` muestra, para las partidas filtradas:
 
-- Totales: partidas, blancas/negras (y su puntuación), puntuación global,
-  puntuación esperada, rating medio rival, aperturas (ECO distintos), variantes
-  nombradas, confianza.
+- Totales: partidas, blancas/negras (y su puntuación), puntuación, puntuación
+  esperada, **performance** (Elo de rendimiento equivalente), rating medio
+  rival, aperturas (ECO distintos), variantes nombradas, confianza.
+- **Repertorio de aperturas**: las 10 aperturas más frecuentes del usuario
+  (ambos colores, independiente del filtro de color), con frecuencia por
+  blancas/negras, puntuación y performance.
 - Aperturas más fuertes y problemáticas (solo con evidencia suficiente).
 - Tabla de rendimiento por apertura con orden por frecuencia, puntuación
-  (mayor/menor) y derrotas; columnas separadas para blancas y negras.
+  (mayor/menor) y derrotas; columnas separadas para blancas y negras, más
+  puntuación, esperado, performance, rival medio y confianza.
 - Diagnóstico y recomendaciones de estudio, cada ítem etiquetado con su color y
   ritmo (`time_class`).
 - Distribución por plataforma y por ritmo; evolución mensual histórica (por
   ritmo si hay filtro de ritmo).
 - Filtros: color, plataforma, ritmo, periodo, rating del rival, apertura y
-  número mínimo de partidas.
+  número mínimo de partidas. El formulario de filtros va colapsado en un
+  `<details>` (se abre automáticamente si hay filtros no por defecto) y muestra
+  en el resumen el filtro activo. **El color por defecto es «Blancas»** (se
+  juegan aperturas distintas con blancas y con negras); «Ambos» sigue
+  disponible.
+- Una leyenda «¿Cómo leer estos números?» explica Puntuación, Esperado,
+  Performance y Confianza.
 
 ### Reporte por apertura
 
-`/aperturas/apertura/<eco>/` muestra totales, desglose por color,
-**rendimiento por ritmo** (tabla `by_time_class`), evolución mensual (del ritmo
-filtrado si aplica), variantes nombradas bajo ese ECO y una sección de **continuaciones**
-navegable por URL (`?opening=<variante>&moves=<uci,uci,...>`) con resultados,
-continuaciones del rival, partidas asociadas paginadas y enlace al explorador.
+`/aperturas/apertura/<eco>/` muestra totales (con puntuación, esperado,
+performance y confianza), desglose por color, **rendimiento por ritmo** (tabla
+`by_time_class`), evolución mensual (del ritmo filtrado si aplica), variantes
+nombradas bajo ese ECO y una sección de **continuaciones** navegable por URL
+(`?opening=<variante>&moves=<uci,uci,...>`) con resultados, performance,
+continuaciones del rival, partidas asociadas paginadas, FEN de la posición
+(con botón «Copiar» y enlace «Analizar en Lichess») y enlace al explorador.
 
 ## Métricas y confianza estadística
 
@@ -192,14 +204,19 @@ continuaciones del rival, partidas asociadas paginadas y enlace al explorador.
   número de partidas.
 - **Puntuación esperada**: `1 / (1 + 10 ** ((rival - propio) / 400))` cuando
   hay ratings del usuario y del rival.
+- **Performance**: Elo de rendimiento equivalente. Se obtiene invirtiendo la
+  fórmula Elo (`R = rival − 400·log10(1/s − 1)`, con `s` limitado a
+  `[0.005, 0.995]` para evitar divergencias en 0 %/100 %). Representa el Elo que
+  deberías tener para que tu puntuación real fuera la esperada frente al rival
+  medio; si supera tu Elo, rindes por encima de lo esperado.
 - **Suavizado y confianza**: puntuación suavizada con prior bayesiano
   (`smoothed_score`), cota inferior de Wilson (`wilson_lower`) y nivel de
-  evidencia configurable (`CHESS_OPENING_EVIDENCE_LOW/MODERATE/HIGH` = 10/30/100
+  evidencia configurable (`CHESS_OPENING_EVIDENCE_LOW/MODERATE/HIGH` = 5/20/60
   partidas).
-- **Veredictos**: aperturas fuertes/problemáticas exigen evidencia moderada;
-  continuaciones concretas del árbol usan el umbral bajo (≥10 partidas) y
-  muestran su etiqueta de confianza real (Baja/Media/Alta). Las muestras
-  pequeñas se marcan como «Datos insuficientes».
+- **Veredictos**: aperturas fuertes/problemáticas se emiten desde evidencia
+  «Baja» (≥5 partidas); continuaciones concretas del árbol usan el mismo umbral
+  bajo (≥5 partidas) y muestran su etiqueta de confianza real (Baja/Media/Alta).
+  Las muestras por debajo de 5 partidas se marcan como «Datos insuficientes».
 - **Separación**: color, ritmo de juego, plataforma, periodo, rating del rival y
   apertura se filtran siempre; no se mezclan ritmos.
 - **Diagnóstico automático**: aperturas fuertes, aperturas problemáticas,
@@ -213,14 +230,18 @@ continuaciones del rival, partidas asociadas paginadas y enlace al explorador.
 
 ## Opening Explorer
 
-- `/aperturas/explorador/`: interfaz con filtros, tablero (`<chess-board>` en
-  solo lectura), navegación por la secuencia, panel de estadísticas por posición
-  (partidas, puntuación, V/T/D, rival medio, confianza), continuaciones
-  seleccionables con sus estadísticas y partidas asociadas paginadas.
+- `/aperturas/explorador/`: interfaz con filtros colapsables, tablero
+  (`<chess-board>` en solo lectura), navegación por la secuencia, **FEN de la
+  posición** con botón «Copiar» y enlace «Analizar en Lichess», panel de
+  estadísticas por posición (partidas, puntuación, performance, V/T/D, rival
+  medio, confianza), continuaciones seleccionables con sus estadísticas y
+  partidas asociadas paginadas **debajo del tablero** (la columna derecha queda
+  solo con «Posición actual» y «Continuaciones»).
 - `/aperturas/explorador/nodo/`: endpoint JSON (requiere sesión) que recibe
-  `moves` (UCI separadas por comas), filtros y `page`; devuelve la FEN, la
-  secuencia SAN, las estadísticas del nodo, las continuaciones y las partidas
-  asociadas. Valida legalidad de las jugadas y pertenencia al usuario.
+  `moves` (UCI separadas por comas), filtros y `page`; devuelve la FEN, la URL
+  de análisis de Lichess, la secuencia SAN, las estadísticas del nodo (con
+  performance), las continuaciones (con performance) y las partidas asociadas.
+  Valida legalidad de las jugadas y pertenencia al usuario.
 - Frontend: **JavaScript vanilla** (módulo ES
   `static/js/chess/opening-explorer.js`) importando el adaptador `Board`
   existente. Sin AlpineJS ni frameworks nuevos.
@@ -247,7 +268,7 @@ continuaciones del rival, partidas asociadas paginadas y enlace al explorador.
 | `CHESS_GAMES_CHESSCOM_BASE_URL` | `https://api.chess.com/pub` | Published Data API. |
 | `CHESS_GAMES_HTTP_TIMEOUT` | `20` | Timeout HTTP (s). |
 | `CHESS_GAMES_HTTP_RETRIES` | `3` | Reintentos ante 429/5xx. |
-| `CHESS_OPENING_EVIDENCE_LOW/MODERATE/HIGH` | `10`/`30`/`100` | Umbrales de evidencia (partidas). |
+| `CHESS_OPENING_EVIDENCE_LOW/MODERATE/HIGH` | `5`/`20`/`60` | Umbrales de evidencia (partidas). |
 | `CHESS_OPENING_MAX_PLY` | `30` | Profundidad máxima del árbol. |
 | `CHESS_GAMES_TIME_CLASS_LIMITS` | bullet 180, blitz 480, rapid 3600, classical `None` | Límites en segundos iniciales para clasificar el ritmo (uniforme en Lichess y Chess.com). |
 | `CHESS_DIAGNOSIS_TIME_CLASSES` | `["blitz", "rapid", "classical"]` | Ritmos que el diagnóstico analiza por separado (sin bullet/correspondence por defecto). |

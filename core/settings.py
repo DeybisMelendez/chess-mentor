@@ -165,9 +165,9 @@ CHESS_GAMES_HTTP_TIMEOUT = 20
 CHESS_GAMES_HTTP_RETRIES = 3
 
 # Umbrales de evidencia estadística (número de partidas).
-CHESS_OPENING_EVIDENCE_LOW = 10
-CHESS_OPENING_EVIDENCE_MODERATE = 30
-CHESS_OPENING_EVIDENCE_HIGH = 100
+CHESS_OPENING_EVIDENCE_LOW = 5
+CHESS_OPENING_EVIDENCE_MODERATE = 20
+CHESS_OPENING_EVIDENCE_HIGH = 60
 
 # Límites (segundos iniciales del reloj) para clasificar el ritmo de juego.
 # Cada clave es el ritmo y el valor es el tiempo inicial máximo (exclusivo)

@@ -238,6 +238,7 @@ def opening_dashboard(request):
     filters = report.parse_filters(request.GET)
     thresholds = report.get_thresholds()
     data = report.dashboard_data(request.user, filters, thresholds)
+    has_active_filters, filters_label = report.filters_summary(filters)
     diagnosis = data["diagnosis"]
     diagnosis_sections = [
         (
@@ -282,6 +283,8 @@ def opening_dashboard(request):
         "query_base": _query_base(filters),
         "query_base_no_sort": _query_base(filters, exclude=("sort",)),
         "diagnosis_sections": diagnosis_sections,
+        "has_active_filters": has_active_filters,
+        "filters_label": filters_label,
     })
     return render(request, "games/opening_dashboard.html", context)
 
@@ -315,6 +318,7 @@ def opening_report(request, eco):
 
     moves_uci = data["moves_uci"]
     previous_moves = ",".join(moves_uci[:-1]) if moves_uci else ""
+    has_active_filters, filters_label = report.filters_summary(report_filters)
 
     context = {}
     context.update(data)
@@ -325,6 +329,8 @@ def opening_report(request, eco):
         "has_accounts": request.user.external_accounts.exists(),
         "query_base": _query_base(report_filters),
         "previous_moves_param": previous_moves,
+        "has_active_filters": has_active_filters,
+        "filters_label": filters_label,
     })
     return render(request, "games/opening_report.html", context)
 
@@ -337,10 +343,13 @@ def opening_report(request, eco):
 def opening_explorer(request):
     _lazy_sync(request)
     filters = report.parse_filters(request.GET)
+    has_active_filters, filters_label = report.filters_summary(filters)
     context = {
         "filters": filters,
         "eco_options": _eco_options(request.user),
         "has_accounts": request.user.external_accounts.exists(),
+        "has_active_filters": has_active_filters,
+        "filters_label": filters_label,
     }
     return render(request, "games/opening_explorer.html", context)
 

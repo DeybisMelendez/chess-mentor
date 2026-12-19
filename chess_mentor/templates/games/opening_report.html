@@ -46,6 +46,13 @@
             <div class="stat__meta">según rating</div>
         </div>
         <div class="stat">
+            <div class="stat__label">Performance</div>
+            <div class="stat__value">
+                {% if totals.performance is not None %}{{ totals.performance|floatformat:0 }}{% else %}—{% endif %}
+            </div>
+            <div class="stat__meta">Elo de rendimiento equivalente</div>
+        </div>
+        <div class="stat">
             <div class="stat__label">Rating medio rival</div>
             <div class="stat__value">
                 {% if totals.avg_opp_rating %}{{ totals.avg_opp_rating|floatformat:0 }}{% else %}—{% endif %}
@@ -55,9 +62,19 @@
         <div class="stat">
             <div class="stat__label">Confianza</div>
             <div class="stat__value stat__value--text">{{ totals.confidence_label }}</div>
-            <div class="stat__meta">{{ totals.evidence }}</div>
+            <div class="stat__meta">basada en {{ totals.games }} partida(s)</div>
         </div>
     </div>
+
+    <details class="legend mt-3">
+        <summary>¿Cómo leer estos números?</summary>
+        <ul class="legend__list">
+            <li class="legend__item"><strong>Puntuación</strong>: (victorias + ½ tablas) ÷ partidas × 100.</li>
+            <li class="legend__item"><strong>Puntuación esperada</strong>: la que cabría esperar según tu rating y el del rival.</li>
+            <li class="legend__item"><strong>Performance</strong>: Elo equivalente al rendimiento real frente al rival medio. Si supera tu Elo, rindes por encima de lo esperado.</li>
+            <li class="legend__item"><strong>Confianza</strong>: nivel de evidencia según el número de partidas (Baja ≥5, Media ≥20, Alta ≥60).</li>
+        </ul>
+    </details>
 
     <div class="cols cols-2 mt-5">
         <section class="panel">
@@ -163,6 +180,7 @@
                         <th>V / T / D</th>
                         <th>Puntuación</th>
                         <th>Esperado</th>
+                        <th>Performance</th>
                         <th>Confianza</th>
                         <th></th>
                     </tr>
@@ -175,6 +193,7 @@
                         <td>{{ row.wins }} / {{ row.draws }} / {{ row.losses }}</td>
                         <td>{% if row.score is not None %}{{ row.score|floatformat:1 }}%{% else %}—{% endif %}</td>
                         <td>{% if row.expected_pct is not None %}{{ row.expected_pct|floatformat:1 }}%{% else %}—{% endif %}</td>
+                        <td>{% if row.performance is not None %}{{ row.performance|floatformat:0 }}{% else %}—{% endif %}</td>
                         <td>
                             <span class="confidence-badge confidence-badge--{{ row.evidence }}">{{ row.confidence_label }}</span>
                         </td>
@@ -214,11 +233,20 @@
                 {% if node.stats.score is not None %}
                 · Puntuación: <strong>{{ node.stats.score|floatformat:1 }}%</strong>
                 {% endif %}
+                {% if node.stats.performance is not None %}
+                · Performance: <strong>{{ node.stats.performance|floatformat:0 }}</strong>
+                {% endif %}
                 {% if node.stats.avg_opp_rating %}
                 · Rival medio: <strong>{{ node.stats.avg_opp_rating|floatformat:0 }}</strong>
                 {% endif %}
                 · Confianza: <strong>{{ node.stats.confidence_label }}</strong>
             </p>
+            <div class="fen-bar mt-3">
+                <span class="fen-bar__label">FEN</span>
+                <input class="fen-bar__input" id="report-fen" type="text" readonly value="{{ node.fen }}" aria-label="FEN de la posición">
+                <button type="button" class="btn btn--ghost btn--sm fen-copy" data-target="report-fen">Copiar</button>
+                <a class="btn btn--outline btn--sm" href="{{ node.lichess_url }}" target="_blank" rel="noopener">Analizar en Lichess</a>
+            </div>
             {% if moves_uci %}
             <a
                 href="?{% if query_base %}{{ query_base }}&{% endif %}{% if previous_moves_param %}moves={{ previous_moves_param }}{% endif %}"
@@ -236,6 +264,7 @@
                         <th>Partidas</th>
                         <th>V / T / D</th>
                         <th>Puntuación</th>
+                        <th>Performance</th>
                         <th>Rival medio</th>
                         <th>Confianza</th>
                     </tr>
@@ -249,6 +278,7 @@
                         <td>{{ cont.games }}</td>
                         <td>{{ cont.wins }} / {{ cont.draws }} / {{ cont.losses }}</td>
                         <td>{% if cont.score is not None %}{{ cont.score|floatformat:1 }}%{% else %}—{% endif %}</td>
+                        <td>{% if cont.performance is not None %}{{ cont.performance|floatformat:0 }}{% else %}—{% endif %}</td>
                         <td>{% if cont.avg_opp_rating %}{{ cont.avg_opp_rating|floatformat:0 }}{% else %}—{% endif %}</td>
                         <td>
                             <span class="confidence-badge confidence-badge--{{ cont.evidence }}">{{ cont.confidence_label }}</span>
@@ -318,4 +348,24 @@
         {% endif %}
     </section>
 </article>
+
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+    document.querySelectorAll(".fen-copy").forEach((button) => {
+        button.addEventListener("click", async () => {
+            const input = document.getElementById(button.dataset.target);
+            if (!input) return;
+            try {
+                await navigator.clipboard.writeText(input.value);
+                const original = button.textContent;
+                button.textContent = "¡Copiado!";
+                setTimeout(() => { button.textContent = original; }, 1500);
+            } catch (error) {
+                input.focus();
+                input.select();
+            }
+        });
+    });
+});
+</script>
 {% endblock %}

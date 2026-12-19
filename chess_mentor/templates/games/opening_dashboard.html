@@ -59,13 +59,20 @@
             </div>
         </div>
         <div class="stat">
-            <div class="stat__label">Puntuación global</div>
+            <div class="stat__label">Puntuación</div>
             <div class="stat__value">
                 {% if totals.score is not None %}{{ totals.score|floatformat:1 }}%{% else %}—{% endif %}
             </div>
             <div class="stat__meta">
                 esperado {% if totals.expected_pct is not None %}{{ totals.expected_pct|floatformat:1 }}%{% else %}—{% endif %}
             </div>
+        </div>
+        <div class="stat">
+            <div class="stat__label">Performance</div>
+            <div class="stat__value">
+                {% if totals.performance is not None %}{{ totals.performance|floatformat:0 }}{% else %}—{% endif %}
+            </div>
+            <div class="stat__meta">Elo de rendimiento equivalente</div>
         </div>
         <div class="stat">
             <div class="stat__label">Aperturas utilizadas</div>
@@ -87,9 +94,71 @@
         <div class="stat">
             <div class="stat__label">Confianza</div>
             <div class="stat__value stat__value--text">{{ totals.confidence_label }}</div>
-            <div class="stat__meta">{{ totals.evidence }}</div>
+            <div class="stat__meta">basada en {{ totals.games }} partida(s)</div>
         </div>
     </div>
+
+    <details class="legend mt-3">
+        <summary>¿Cómo leer estos números?</summary>
+        <ul class="legend__list">
+            <li class="legend__item"><strong>Puntuación</strong>: (victorias + ½ tablas) ÷ partidas × 100. Resumen de resultados.</li>
+            <li class="legend__item"><strong>Esperado</strong>: puntuación que cabría esperar según tu rating y el del rival.</li>
+            <li class="legend__item"><strong>Performance</strong>: Elo equivalente al rendimiento real frente al rival medio. Si supera tu Elo, rindes por encima de lo esperado.</li>
+            <li class="legend__item"><strong>Confianza</strong>: nivel de evidencia según el número de partidas (Baja ≥5, Media ≥20, Alta ≥60). Muestras pequeñas se marcan como «Datos insuficientes».</li>
+        </ul>
+    </details>
+
+    <section class="mt-6">
+        <h4>Tu repertorio de aperturas</h4>
+        <p class="muted text-sm">
+            Las aperturas que más juegas (ambos colores), ordenadas por
+            frecuencia.
+        </p>
+        {% if repertoire %}
+        <div class="table-wrap mt-3">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Apertura</th>
+                        <th>ECO</th>
+                        <th>Partidas</th>
+                        <th>Blancas</th>
+                        <th>Negras</th>
+                        <th>Puntuación</th>
+                        <th>Performance</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in repertoire %}
+                    <tr>
+                        <td>
+                            <a href="{% url 'opening_report' row.eco %}?{% if query_base %}{{ query_base }}&{% endif %}opening={{ row.opening_name|urlencode }}">
+                                {{ row.opening_name|default:"(Sin nombre)" }}
+                            </a>
+                        </td>
+                        <td>{{ row.eco|default:"—" }}</td>
+                        <td>{{ row.games }}</td>
+                        <td>
+                            {% if row.by_color.w %}
+                            {{ row.by_color.w.games }} · {% if row.by_color.w.score is not None %}{{ row.by_color.w.score|floatformat:0 }}%{% else %}—{% endif %}
+                            {% else %}—{% endif %}
+                        </td>
+                        <td>
+                            {% if row.by_color.b %}
+                            {{ row.by_color.b.games }} · {% if row.by_color.b.score is not None %}{{ row.by_color.b.score|floatformat:0 }}%{% else %}—{% endif %}
+                            {% else %}—{% endif %}
+                        </td>
+                        <td>{% if row.score is not None %}{{ row.score|floatformat:1 }}%{% else %}—{% endif %}</td>
+                        <td>{% if row.performance is not None %}{{ row.performance|floatformat:0 }}{% else %}—{% endif %}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <p class="empty-state mt-3">Aún no hay aperturas registradas.</p>
+        {% endif %}
+    </section>
 
     <div class="cols cols-2 mt-6">
         <section class="panel">
@@ -103,6 +172,7 @@
                             <th>Partidas</th>
                             <th>Puntuación</th>
                             <th>Esperado</th>
+                            <th>Performance</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -117,6 +187,7 @@
                             <td>{{ row.games }}</td>
                             <td>{{ row.score|floatformat:1 }}%</td>
                             <td>{% if row.expected_pct is not None %}{{ row.expected_pct|floatformat:1 }}%{% else %}—{% endif %}</td>
+                            <td>{% if row.performance is not None %}{{ row.performance|floatformat:0 }}{% else %}—{% endif %}</td>
                         </tr>
                         {% endfor %}
                     </tbody>
@@ -138,6 +209,7 @@
                             <th>Partidas</th>
                             <th>Puntuación</th>
                             <th>Esperado</th>
+                            <th>Performance</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -152,6 +224,7 @@
                             <td>{{ row.games }}</td>
                             <td>{{ row.score|floatformat:1 }}%</td>
                             <td>{% if row.expected_pct is not None %}{{ row.expected_pct|floatformat:1 }}%{% else %}—{% endif %}</td>
+                            <td>{% if row.performance is not None %}{{ row.performance|floatformat:0 }}{% else %}—{% endif %}</td>
                         </tr>
                         {% endfor %}
                     </tbody>
@@ -184,6 +257,7 @@
                         <th>V / T / D</th>
                         <th>Puntuación</th>
                         <th>Esperado</th>
+                        <th>Performance</th>
                         <th>Blancas</th>
                         <th>Negras</th>
                         <th>Rival medio</th>
@@ -203,6 +277,7 @@
                         <td>{{ row.wins }} / {{ row.draws }} / {{ row.losses }}</td>
                         <td>{% if row.score is not None %}{{ row.score|floatformat:1 }}%{% else %}—{% endif %}</td>
                         <td>{% if row.expected_pct is not None %}{{ row.expected_pct|floatformat:1 }}%{% else %}—{% endif %}</td>
+                        <td>{% if row.performance is not None %}{{ row.performance|floatformat:0 }}{% else %}—{% endif %}</td>
                         <td>
                             {% if row.by_color.w %}
                             {{ row.by_color.w.games }} · {% if row.by_color.w.score is not None %}{{ row.by_color.w.score|floatformat:0 }}%{% else %}—{% endif %}

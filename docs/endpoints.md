@@ -99,6 +99,7 @@ Respuesta:
 {
   "status": "ok",
   "fen": "...",
+  "lichess_url": "https://lichess.org/analysis/...",
   "key": "0x...",
   "turn": "w",
   "moves": ["e2e4"],
@@ -106,14 +107,14 @@ Respuesta:
   "move_number": 2,
   "stats": {
     "games": 12, "wins": 6, "draws": 3, "losses": 3,
-    "score": 62.5, "avg_opp_rating": 1520.0,
+    "score": 62.5, "performance": 1612, "avg_opp_rating": 1520.0,
     "evidence": "low", "confidence_label": "Baja"
   },
   "continuations": [
     {
       "uci": "e7e5", "san": "e5", "games": 8,
       "wins": 4, "draws": 2, "losses": 2, "score": 62.5,
-      "avg_opp_rating": 1500.0, "evidence": "insufficient",
+      "performance": 1590, "avg_opp_rating": 1500.0, "evidence": "insufficient",
       "confidence_label": "Datos insuficientes"
     }
   ],

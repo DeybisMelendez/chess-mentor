@@ -57,6 +57,19 @@
                     <button type="button" id="explorer-flip" class="move-nav__btn move-nav__btn--text" title="Girar tablero">Girar</button>
                 </div>
                 <p id="explorer-moves" class="opening-moves text-sm muted mt-3"></p>
+
+                <div class="fen-bar mt-3">
+                    <span class="fen-bar__label">FEN</span>
+                    <input class="fen-bar__input" id="explorer-fen" type="text" readonly aria-label="FEN de la posición">
+                    <button type="button" class="btn btn--ghost btn--sm" id="explorer-copy">Copiar</button>
+                    <a class="btn btn--outline btn--sm" id="explorer-lichess" href="https://lichess.org/analysis" target="_blank" rel="noopener">Analizar en Lichess</a>
+                </div>
+
+                <div class="panel mt-5">
+                    <h4>Partidas asociadas</h4>
+                    <div id="explorer-games" class="mt-3"></div>
+                    <div id="explorer-pagination" class="pager"></div>
+                </div>
             </section>
 
             <section class="opening-layout__stats">
@@ -67,11 +80,6 @@
                 <div class="panel mt-5">
                     <h4>Continuaciones</h4>
                     <div id="explorer-continuations" class="mt-3"></div>
-                </div>
-                <div class="panel mt-1">
-                    <h4>Partidas asociadas</h4>
-                    <div id="explorer-games" class="mt-3"></div>
-                    <div id="explorer-pagination" class="pager"></div>
                 </div>
             </section>
         </div>

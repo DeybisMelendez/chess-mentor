@@ -22,6 +22,7 @@ from .stats import (
     aggregate_metrics,
     continuation_verdict,
     evidence_level,
+    performance_rating,
     score,
 )
 
@@ -35,6 +36,9 @@ VALID_TIME_CLASSES = (
     "correspondence",
     "other",
 )
+
+# Número de aperturas que se muestran en el "Repertorio de aperturas".
+REPERTOIRE_LIMIT = 10
 
 
 # ---------------------------------------------------------------------------
@@ -57,12 +61,26 @@ def _parse_int(value):
         return None
 
 
+def _parse_color(value):
+    """
+    Color de partidas.
+
+    ``None`` (parámetro ausente) → blancas por defecto; ``"w"``/``"b"`` se
+    conservan; ``""`` (la opción "Ambos") o cualquier valor inválido → "Ambos"
+    (cadena vacía). Distingue "ausente" de "vacío" para que la opción "Ambos"
+    siga siendo seleccionable.
+    """
+    if value is None:
+        return "w"
+    value = str(value).strip().lower()
+    if value in VALID_COLORS:
+        return value
+    return ""
+
+
 def parse_filters(params):
     """Normaliza los parámetros de filtrado recibidos por la vista."""
-    color = (params.get("color") or "").strip().lower()
-    if color not in VALID_COLORS:
-        color = ""
-
+    color = _parse_color(params.get("color"))
     platform = (params.get("platform") or "").strip().lower()
     if platform not in VALID_PLATFORMS:
         platform = ""
@@ -93,6 +111,73 @@ def parse_filters(params):
         "min_games": min_games,
         "sort": sort,
     }
+
+
+# Valores por defecto de los filtros, usados para detectar filtros activos.
+DEFAULT_FILTERS = {
+    "color": "w",
+    "platform": "",
+    "time_class": "",
+    "date_from": None,
+    "date_to": None,
+    "opp_rating_min": None,
+    "opp_rating_max": None,
+    "eco": "",
+    "min_games": 0,
+    "sort": "games_desc",
+}
+
+_PLATFORM_LABELS = {
+    "lichess": "Lichess",
+    "chesscom": "Chess.com",
+    "pgn": "PGN",
+}
+
+
+def filters_summary(filters):
+    """
+    Resumen legible de los filtros y si hay filtros activos.
+
+    Devuelve ``(tiene_activos, etiqueta)``. Se usa en el ``<details>`` de los
+    filtros para mostrar en el ``<summary>`` qué está aplicado y abrirlo
+    automáticamente cuando el usuario se aparta de los valores por defecto.
+    """
+    color = filters.get("color")
+    parts = [
+        "Blancas" if color == "w" else ("Negras" if color == "b" else "Ambos colores")
+    ]
+
+    time_class = filters.get("time_class")
+    if time_class in VALID_TIME_CLASSES:
+        parts.append(time_class_label(time_class))
+
+    platform = filters.get("platform")
+    if platform in VALID_PLATFORMS:
+        parts.append(_PLATFORM_LABELS.get(platform, platform))
+
+    if filters.get("eco"):
+        parts.append(filters["eco"])
+
+    rating_parts = []
+    if filters.get("opp_rating_min") is not None:
+        rating_parts.append(f"≥{filters['opp_rating_min']}")
+    if filters.get("opp_rating_max") is not None:
+        rating_parts.append(f"≤{filters['opp_rating_max']}")
+    if rating_parts:
+        parts.append("rival " + "–".join(rating_parts))
+
+    dates = []
+    if filters.get("date_from"):
+        dates.append(str(filters["date_from"]))
+    if filters.get("date_to"):
+        dates.append(str(filters["date_to"]))
+    if dates:
+        parts.append("–".join(dates))
+
+    has_active = any(
+        filters.get(key) != DEFAULT_FILTERS[key] for key in DEFAULT_FILTERS
+    )
+    return has_active, " · ".join(parts)
 
 
 def filter_games(user, filters):
@@ -341,10 +426,14 @@ def _decorate_group(rows, score_key="score"):
     result = []
     for row in rows:
         item = dict(row)
-        item["score"] = score(
+        actual = score(
             item.get("wins", 0),
             item.get("draws", 0),
             item.get("games", 0),
+        )
+        item["score"] = actual
+        item["performance"] = performance_rating(
+            actual, item.get("avg_opp_rating")
         )
         result.append(item)
     return result
@@ -385,6 +474,15 @@ def dashboard_data(user, filters, thresholds=DEFAULT_EVIDENCE):
         key=lambda row: row["score"] or 0,
     )[:5]
 
+    # Repertorio: aperturas más frecuentes, con ambos colores (ignora el
+    # filtro de color para ser una vista estable del repertorio del usuario).
+    repertoire_filters = dict(filters)
+    repertoire_filters["color"] = ""
+    repertoire_rows = opening_rows(user, repertoire_filters, thresholds, 0)
+    repertoire = sorted(
+        repertoire_rows, key=lambda row: row["games"], reverse=True
+    )[:REPERTOIRE_LIMIT]
+
     sort_key = filters.get("sort") or "games_desc"
     if sort_key == "score_desc":
         sorted_rows = sorted(
@@ -418,6 +516,7 @@ def dashboard_data(user, filters, thresholds=DEFAULT_EVIDENCE):
         "openings": sorted_rows,
         "strong": strong,
         "problematic": problematic,
+        "repertoire": repertoire,
         "evolution": _evolution(user, filters),
         "diagnosis": diagnostics(user, filters, thresholds),
     }
@@ -674,7 +773,17 @@ def _serialize_continuation(cont, thresholds):
         },
         thresholds,
     )["confidence_label"]
+    item["performance"] = performance_rating(
+        item.get("score"), item.get("avg_opp_rating")
+    )
     return item
+
+
+def lichess_analysis_url(fen):
+    """Enlace al análisis de Lichess de una posición (FEN con '_' en vez de espacios)."""
+    if not fen:
+        return "https://lichess.org/analysis"
+    return "https://lichess.org/analysis/" + fen.replace(" ", "_")
 
 
 def explorer_node_data(
@@ -720,6 +829,9 @@ def explorer_node_data(
             },
             thresholds,
         )["confidence_label"]
+        stats["performance"] = performance_rating(
+            stats.get("score"), stats.get("avg_opp_rating")
+        )
         game_ids = node["game_ids"]
         continuations = [
             _serialize_continuation(cont, thresholds)
@@ -767,6 +879,7 @@ def explorer_node_data(
     turn = board.turn
     return {
         "fen": board.fen(),
+        "lichess_url": lichess_analysis_url(board.fen()),
         "key": key,
         "turn": "w" if turn else "b",
         "moves": list(moves_uci or []),

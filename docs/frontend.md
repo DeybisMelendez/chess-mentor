@@ -89,7 +89,21 @@ estilo vive en `static/style.css` (design system) y `static/drawer.css`
   `.confidence-badge` con modificadores `--insufficient`, `--low`,
   `--moderate`, `--high`, `.badge--muted`, `.badge--warning`,
   `.diagnosis-item`, `.inline-form`, `.messages` (mensajes de Django en
-  `base.html`) y `.stat__value--text`.
+  `base.html`), `.stat__value--text`, `.filter-panel` (filtros colapsables con
+  `.filter-panel__summary`, `__title` y `__current`) y `.fen-bar` (barra FEN
+  con `.fen-bar__label` y `.fen-bar__input` para copiar la posición y abrirla
+  en Lichess).
+- Los filtros del dashboard, reporte y explorador van dentro de un
+  `<details class="filter-panel">`, cerrado por defecto; se abre solo si hay
+  filtros no por defecto. El resumen muestra el filtro activo. El color por
+  defecto es «Blancas».
+- El reporte y el explorador muestran el **FEN** de la posición con botón
+  «Copiar» (`navigator.clipboard`) y enlace «Analizar en Lichess»
+  (`https://lichess.org/analysis/<fen>` con espacios → `_`). En el explorador
+  las «Partidas asociadas» van debajo del tablero.
+- El dashboard incluye la sección **«Tu repertorio de aperturas»** y una
+  leyenda reutilizada `.legend` («¿Cómo leer estos números?») que explica
+  Puntuación, Esperado, Performance y Confianza.
 - El JS escapa los datos externos (nombres de jugadores, aperturas) antes de
   insertarlos en el DOM.
 

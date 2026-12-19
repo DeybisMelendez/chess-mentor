@@ -54,6 +54,10 @@ export function initOpeningExplorer(rootId = "opening-explorer") {
     const nextBtn = root.querySelector("#explorer-next");
     const flipBtn = root.querySelector("#explorer-flip");
 
+    const fenInput = root.querySelector("#explorer-fen");
+    const lichessLink = root.querySelector("#explorer-lichess");
+    const copyBtn = root.querySelector("#explorer-copy");
+
     const state = {
         moves: [],
         future: [],
@@ -102,6 +106,11 @@ export function initOpeningExplorer(rootId = "opening-explorer") {
     function render(data) {
         board.setPosition(data.fen, false);
 
+        if (fenInput) fenInput.value = data.fen || "";
+        if (lichessLink) {
+            lichessLink.href = data.lichess_url || "https://lichess.org/analysis";
+        }
+
         if (movesEl) {
             if (data.san_path && data.san_path.length) {
                 movesEl.textContent = data.san_path.join(" ");
@@ -132,9 +141,12 @@ export function initOpeningExplorer(rootId = "opening-explorer") {
                 Puntuación: <strong>${escapeHtml(formatScore(stats.score))}</strong>
                 · ${escapeHtml(stats.wins)} V / ${escapeHtml(stats.draws)} T / ${escapeHtml(stats.losses)} D
             </p>
+            <p class="text-sm mb-0">
+                Performance: <strong>${stats.performance != null ? escapeHtml(stats.performance) : "—"}</strong>
+                · Rival medio: ${stats.avg_opp_rating ? escapeHtml(stats.avg_opp_rating) : "—"}
+            </p>
             <p class="text-sm mb-0 muted">
-                Rival medio: ${stats.avg_opp_rating ? escapeHtml(stats.avg_opp_rating) : "—"}
-                · Confianza: ${escapeHtml(stats.confidence_label || "Datos insuficientes")}
+                Confianza: ${escapeHtml(stats.confidence_label || "Datos insuficientes")}
             </p>
         `;
     }
@@ -152,6 +164,7 @@ export function initOpeningExplorer(rootId = "opening-explorer") {
                     <span class="continuation-item__meta text-sm">
                         ${escapeHtml(cont.games)} part.
                         · <strong class="${scoreClass(cont.score)}">${escapeHtml(formatScore(cont.score))}</strong>
+                        · Perf. ${cont.performance != null ? escapeHtml(cont.performance) : "—"}
                         · ${escapeHtml(cont.wins)}/${escapeHtml(cont.draws)}/${escapeHtml(cont.losses)}
                         <span class="confidence-badge confidence-badge--${escapeHtml(cont.evidence)}">${escapeHtml(cont.confidence_label)}</span>
                     </span>
@@ -280,6 +293,21 @@ export function initOpeningExplorer(rootId = "opening-explorer") {
     if (prevBtn) prevBtn.addEventListener("click", goPrev);
     if (nextBtn) nextBtn.addEventListener("click", goNext);
     if (flipBtn) flipBtn.addEventListener("click", () => board.flip());
+
+    if (copyBtn) {
+        copyBtn.addEventListener("click", async () => {
+            if (!fenInput) return;
+            try {
+                await navigator.clipboard.writeText(fenInput.value);
+                const original = copyBtn.textContent;
+                copyBtn.textContent = "¡Copiado!";
+                setTimeout(() => { copyBtn.textContent = original; }, 1500);
+            } catch (error) {
+                fenInput.focus();
+                fenInput.select();
+            }
+        });
+    }
 
     if (form) {
         form.addEventListener("submit", (event) => {
