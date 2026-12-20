@@ -1,0 +1,14 @@
+{% comment %}
+Badge de estado/veredicto de una apertura o continuación.
+Requiere en el contexto: `verdict` ("strong" | "problematic" | "neutral" |
+"insufficient").
+{% endcomment %}
+{% if verdict == 'strong' %}
+<span class="verdict-badge verdict-badge--strong">Fuerte</span>
+{% elif verdict == 'problematic' %}
+<span class="verdict-badge verdict-badge--problematic">Problemática</span>
+{% elif verdict == 'insufficient' %}
+<span class="verdict-badge verdict-badge--insufficient">Datos insuficientes</span>
+{% else %}
+<span class="verdict-badge verdict-badge--neutral">Neutra</span>
+{% endif %}

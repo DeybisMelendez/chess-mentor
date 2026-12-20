@@ -37,7 +37,6 @@ FILTER_KEYS = (
     "eco",
     "opening",
     "min_games",
-    "sort",
 )
 
 
@@ -236,21 +235,16 @@ def sync_now(request):
 def opening_dashboard(request):
     _lazy_sync(request)
     filters = report.parse_filters(request.GET)
+    # El dashboard no filtra por color: las secciones muestran blancas y
+    # negras por separado.
+    filters["color"] = ""
     thresholds = report.get_thresholds()
     data = report.dashboard_data(request.user, filters, thresholds)
-    has_active_filters, filters_label = report.filters_summary(filters)
+    has_active_filters, filters_label = report.filters_summary(
+        filters, include_color=False
+    )
     diagnosis = data["diagnosis"]
     diagnosis_sections = [
-        (
-            "Aperturas fuertes",
-            "Resultados consistentemente por encima de lo esperado.",
-            diagnosis["strong_openings"],
-        ),
-        (
-            "Aperturas problemáticas",
-            "Resultados por debajo de lo esperado con evidencia suficiente.",
-            diagnosis["problematic_openings"],
-        ),
         (
             "Variantes prometedoras",
             "Continuaciones propias con buenos resultados.",
@@ -281,10 +275,11 @@ def opening_dashboard(request):
         "eco_options": _eco_options(request.user),
         "has_accounts": request.user.external_accounts.exists(),
         "query_base": _query_base(filters),
-        "query_base_no_sort": _query_base(filters, exclude=("sort",)),
         "diagnosis_sections": diagnosis_sections,
         "has_active_filters": has_active_filters,
         "filters_label": filters_label,
+        "show_color_filter": False,
+        "show_eco_filter": True,
     })
     return render(request, "games/opening_dashboard.html", context)
 
@@ -331,6 +326,8 @@ def opening_report(request, eco):
         "previous_moves_param": previous_moves,
         "has_active_filters": has_active_filters,
         "filters_label": filters_label,
+        "show_color_filter": True,
+        "show_eco_filter": False,
     })
     return render(request, "games/opening_report.html", context)
 
@@ -350,6 +347,8 @@ def opening_explorer(request):
         "has_accounts": request.user.external_accounts.exists(),
         "has_active_filters": has_active_filters,
         "filters_label": filters_label,
+        "show_color_filter": True,
+        "show_eco_filter": True,
     }
     return render(request, "games/opening_explorer.html", context)
 

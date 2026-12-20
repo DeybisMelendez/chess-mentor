@@ -95,15 +95,26 @@ estilo vive en `static/style.css` (design system) y `static/drawer.css`
   en Lichess).
 - Los filtros del dashboard, reporte y explorador van dentro de un
   `<details class="filter-panel">`, cerrado por defecto; se abre solo si hay
-  filtros no por defecto. El resumen muestra el filtro activo. El color por
-  defecto es «Blancas».
+  filtros no por defecto. El resumen muestra el filtro activo. El formulario
+  compartido `_filter_fields.html` admite `show_color_filter` (oculto en el
+  dashboard, que no filtra por color) y `show_eco_filter` (oculto en el
+  reporte, que ya está ligado a un ECO). El color por defecto es «Blancas» en
+  reporte y explorador.
+- **Gráficos**: `static/js/chess/opening-charts.js` (módulo ES, Chart.js global
+  por CDN) expone `buildEvolutionChart` (línea blancas/negras). La paleta se
+  lee de los tokens `--cm-*`; los datos viajan con `json_script` desde el
+  contexto (`evolution_chart`) y se dibujan en `.chart-box`.
 - El reporte y el explorador muestran el **FEN** de la posición con botón
   «Copiar» (`navigator.clipboard`) y enlace «Analizar en Lichess»
   (`https://lichess.org/analysis/<fen>` con espacios → `_`). En el explorador
   las «Partidas asociadas» van debajo del tablero.
-- El dashboard incluye la sección **«Tu repertorio de aperturas»** y una
-  leyenda reutilizada `.legend` («¿Cómo leer estos números?») que explica
-  Puntuación, Esperado, Performance y Confianza.
+- El dashboard incluye la sección **«Tu repertorio de aperturas»** (una sola
+  tabla con columna de color y badge de estado) y una leyenda reutilizada
+  `.legend` («¿Cómo leer estos números?», ahora en el parcial
+  `games/_stats_legend.html`). El repertorio se renderiza con
+  `games/_repertoire_table.html` y el badge de estado con
+  `games/_verdict_badge.html` (clase `.verdict-badge` y modificadores
+  `--strong`, `--problematic`, `--neutral`, `--insufficient`).
 - El JS escapa los datos externos (nombres de jugadores, aperturas) antes de
   insertarlos en el DOM.
 

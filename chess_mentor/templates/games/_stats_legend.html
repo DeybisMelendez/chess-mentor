@@ -1,0 +1,18 @@
+{% comment %}
+Leyenda corta de las métricas del módulo de aperturas. Compartida por el
+dashboard y el reporte; se muestra en un <details> plegable.
+{% endcomment %}
+<details class="legend mt-3">
+    <summary>¿Cómo leer estos números?</summary>
+    <ul class="legend__list">
+        <li class="legend__item"><strong>Puntuación</strong>: (victorias + ½ tablas) ÷ partidas × 100.</li>
+        <li class="legend__item"><strong>Performance</strong>: Elo equivalente al rendimiento real frente al rival medio. Si supera tu Elo, rindes por encima de lo esperado.</li>
+        <li class="legend__item">
+            <strong>Estado</strong>:
+            <span class="verdict-badge verdict-badge--strong">Fuerte</span> rindes por encima de lo esperado ·
+            <span class="verdict-badge verdict-badge--problematic">Problemática</span> por debajo ·
+            <span class="verdict-badge verdict-badge--neutral">Neutra</span> en línea.
+        </li>
+        <li class="legend__item"><strong>Confianza</strong>: nivel de evidencia según el número de partidas (Baja ≥5, Media ≥20, Alta ≥60). Muestras pequeñas se marcan como «Datos insuficientes».</li>
+    </ul>
+</details>

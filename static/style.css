@@ -2180,6 +2180,32 @@ chess-board::part(board) {
   align-items: flex-start;
 }
 
+.diagnosis-item__body {
+  min-width: 0;
+}
+
+.diagnosis-item__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--cm-space-1);
+  flex-shrink: 0;
+}
+
+@media (max-width: 480px) {
+  .diagnosis-item {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--cm-space-2);
+  }
+
+  .diagnosis-item__meta {
+    justify-content: flex-start;
+    width: 100%;
+  }
+}
+
 /* Layout del explorador: tablero + panel de estadísticas */
 .opening-layout {
   display: grid;
@@ -2284,6 +2310,43 @@ chess-board::part(board) {
   border-color: var(--cm-success-border);
   background: var(--cm-success-soft);
   color: var(--cm-success-strong);
+}
+
+/* Insignia de estado/veredicto de una apertura o continuación */
+.verdict-badge {
+  display: inline-block;
+  padding: 0.1rem 0.5rem;
+  border: 1px solid var(--cm-border);
+  border-radius: var(--cm-radius-full);
+  background: var(--cm-surface-2);
+  color: var(--cm-text-muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.verdict-badge--strong {
+  border-color: var(--cm-success-border);
+  background: var(--cm-success-soft);
+  color: var(--cm-success-strong);
+}
+
+.verdict-badge--problematic {
+  border-color: var(--cm-danger-border);
+  background: var(--cm-danger-soft);
+  color: var(--cm-danger-strong);
+}
+
+.verdict-badge--neutral {
+  border-color: var(--cm-border);
+  background: var(--cm-surface-2);
+  color: var(--cm-text-muted);
+}
+
+.verdict-badge--insufficient {
+  border-color: var(--cm-border);
+  background: var(--cm-surface-2);
+  color: var(--cm-text-faint);
 }
 
 /* Filtros colapsables del módulo de aperturas */

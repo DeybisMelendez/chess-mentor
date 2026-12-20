@@ -93,10 +93,6 @@ def parse_filters(params):
     if min_games is None or min_games < 0:
         min_games = 0
 
-    sort = (params.get("sort") or "").strip().lower()
-    if sort not in ("score_desc", "score_asc", "games_desc", "losses_desc"):
-        sort = "games_desc"
-
     return {
         "color": color,
         "platform": platform,
@@ -109,7 +105,6 @@ def parse_filters(params):
         "opening": (params.get("opening") or "").strip(),
         "opening_exact": (params.get("opening_exact") or "").strip(),
         "min_games": min_games,
-        "sort": sort,
     }
 
 
@@ -124,7 +119,6 @@ DEFAULT_FILTERS = {
     "opp_rating_max": None,
     "eco": "",
     "min_games": 0,
-    "sort": "games_desc",
 }
 
 _PLATFORM_LABELS = {
@@ -134,18 +128,22 @@ _PLATFORM_LABELS = {
 }
 
 
-def filters_summary(filters):
+def filters_summary(filters, include_color=True):
     """
     Resumen legible de los filtros y si hay filtros activos.
 
     Devuelve ``(tiene_activos, etiqueta)``. Se usa en el ``<details>`` de los
     filtros para mostrar en el ``<summary>`` qué está aplicado y abrirlo
     automáticamente cuando el usuario se aparta de los valores por defecto.
+    ``include_color`` oculta el color en páginas sin filtro de color (dashboard).
     """
-    color = filters.get("color")
-    parts = [
-        "Blancas" if color == "w" else ("Negras" if color == "b" else "Ambos colores")
-    ]
+    parts = []
+    if include_color:
+        color = filters.get("color")
+        parts.append(
+            "Blancas" if color == "w"
+            else ("Negras" if color == "b" else "Ambos colores")
+        )
 
     time_class = filters.get("time_class")
     if time_class in VALID_TIME_CLASSES:
@@ -174,8 +172,11 @@ def filters_summary(filters):
     if dates:
         parts.append("–".join(dates))
 
+    active_keys = [
+        key for key in DEFAULT_FILTERS if include_color or key != "color"
+    ]
     has_active = any(
-        filters.get(key) != DEFAULT_FILTERS[key] for key in DEFAULT_FILTERS
+        filters.get(key) != DEFAULT_FILTERS[key] for key in active_keys
     )
     return has_active, " · ".join(parts)
 
@@ -439,6 +440,29 @@ def _decorate_group(rows, score_key="score"):
     return result
 
 
+def _top_by_games(rows, limit):
+    """Ordena por frecuencia descendente y trunca."""
+    return sorted(rows, key=lambda row: row["games"], reverse=True)[:limit]
+
+
+def _evolution_chart(user, filters):
+    """Evolución mensual separada por color, alineada por meses."""
+    white = {
+        row["period"]: row["score"]
+        for row in _evolution(user, {**filters, "color": "w"})
+    }
+    black = {
+        row["period"]: row["score"]
+        for row in _evolution(user, {**filters, "color": "b"})
+    }
+    periods = sorted(set(white) | set(black))
+    return {
+        "labels": [period.strftime("%Y-%m") for period in periods],
+        "white": [white.get(period) for period in periods],
+        "black": [black.get(period) for period in periods],
+    }
+
+
 def dashboard_data(user, filters, thresholds=DEFAULT_EVIDENCE):
     """Datos completos del dashboard "Mi rendimiento en aperturas"."""
     qs = filter_games(user, filters)
@@ -447,77 +471,24 @@ def dashboard_data(user, filters, thresholds=DEFAULT_EVIDENCE):
     totals = _aggregate_all(qs)
     totals.update(aggregate_metrics(totals, thresholds))
 
-    openings_count = (
-        qs.exclude(eco="").values("eco").distinct().count()
-    )
-    variants_count = (
-        qs.exclude(opening_name="")
-        .values("eco", "opening_name")
-        .distinct()
-        .count()
-    )
-
-    by_color = _decorate_group(_aggregate_grouped(qs, ["user_color"]))
-    by_platform = _decorate_group(
-        _aggregate_grouped(qs, ["source_platform"])
-    )
-    by_time_class = _decorate_group(_aggregate_grouped(qs, ["time_class"]))
-
-    rows = opening_rows(user, filters, thresholds, min_games)
-    strong = sorted(
-        [row for row in rows if row["verdict"] == VERDICT_STRONG],
-        key=lambda row: row["score"] or 0,
-        reverse=True,
-    )[:5]
-    problematic = sorted(
-        [row for row in rows if row["verdict"] == VERDICT_PROBLEMATIC],
-        key=lambda row: row["score"] or 0,
-    )[:5]
-
-    # Repertorio: aperturas más frecuentes, con ambos colores (ignora el
-    # filtro de color para ser una vista estable del repertorio del usuario).
-    repertoire_filters = dict(filters)
-    repertoire_filters["color"] = ""
-    repertoire_rows = opening_rows(user, repertoire_filters, thresholds, 0)
-    repertoire = sorted(
-        repertoire_rows, key=lambda row: row["games"], reverse=True
-    )[:REPERTOIRE_LIMIT]
-
-    sort_key = filters.get("sort") or "games_desc"
-    if sort_key == "score_desc":
-        sorted_rows = sorted(
-            rows,
-            key=lambda row: (row["score"] is not None, row["score"] or 0),
-            reverse=True,
+    # Repertorio: aperturas más jugadas por color, cada una con su veredicto
+    # (fuerte/neutra/problemática) para mostrar el badge de estado en una sola
+    # tabla. Se omite el desglose por color en la cabecera: el repertorio ya lo
+    # muestra.
+    repertoire = []
+    for color in VALID_COLORS:
+        rows = opening_rows(
+            user, {**filters, "color": color}, thresholds, min_games
         )
-    elif sort_key == "score_asc":
-        sorted_rows = sorted(
-            rows,
-            key=lambda row: (row["score"] is None, row["score"] or 0),
-        )
-    elif sort_key == "losses_desc":
-        sorted_rows = sorted(
-            rows, key=lambda row: row["losses"], reverse=True
-        )
-    else:
-        sorted_rows = sorted(rows, key=lambda row: row["games"], reverse=True)
-
-    color_map = {row["user_color"]: row for row in by_color}
-    color_stats = {"w": color_map.get("w"), "b": color_map.get("b")}
+        for row in _top_by_games(rows, REPERTOIRE_LIMIT):
+            item = dict(row)
+            item["color"] = color
+            repertoire.append(item)
 
     return {
         "totals": totals,
-        "openings_count": openings_count,
-        "variants_count": variants_count,
-        "by_color": by_color,
-        "color_stats": color_stats,
-        "by_platform": by_platform,
-        "by_time_class": by_time_class,
-        "openings": sorted_rows,
-        "strong": strong,
-        "problematic": problematic,
         "repertoire": repertoire,
-        "evolution": _evolution(user, filters),
+        "evolution_chart": _evolution_chart(user, filters),
         "diagnosis": diagnostics(user, filters, thresholds),
     }
 
@@ -541,47 +512,6 @@ def _diagnosis_time_classes(filters):
         item for item in configured if item in VALID_TIME_CLASSES
     ]
     return valid or ["blitz", "rapid", "classical"]
-
-
-def _opening_item(row, color, thresholds, time_class=None):
-    metrics = aggregate_metrics(row, thresholds)
-    expected = metrics["expected_pct"]
-    expected_text = (
-        f"{expected}%" if expected is not None else "sin datos de rating"
-    )
-    if row["verdict"] == VERDICT_STRONG:
-        reason = (
-            f"Puntuación {row['score']}% en {row['games']} partidas "
-            f"(esperado {expected_text})."
-        )
-        action = "Mantenerla y usarla como referencia."
-    else:
-        reason = (
-            f"Puntuación {row['score']}% en {row['games']} partidas "
-            f"(esperado {expected_text})."
-        )
-        action = (
-            "Revisar las partidas y estudiar continuaciones concretas; "
-            "no abandonar la apertura por una racha."
-        )
-    return {
-        "eco": row["eco"],
-        "opening_name": row["opening_name"],
-        "color": color,
-        "time_class": time_class,
-        "time_class_label": time_class_label(time_class),
-        "games": row["games"],
-        "wins": row["wins"],
-        "draws": row["draws"],
-        "losses": row["losses"],
-        "score": row["score"],
-        "expected_pct": expected,
-        "evidence": metrics["evidence"],
-        "confidence_label": metrics["confidence_label"],
-        "verdict": row["verdict"],
-        "reason": reason,
-        "action": action,
-    }
 
 
 def _continuation_item(
@@ -633,13 +563,13 @@ def diagnostics(user, filters, thresholds=DEFAULT_EVIDENCE):
     """
     Genera recomendaciones de estudio a partir del rendimiento real.
 
-    - Aperturas fuertes/problemáticas: a nivel de apertura nombrada.
     - Variantes problemáticas/prometedoras y respuestas difíciles: a nivel de
       continuación del árbol, separando por color para saber quién mueve.
     - Variantes poco exploradas: posiciones frecuentes con poca variedad.
 
     Cada diagnóstico se calcula y etiqueta por color y ritmo (modalidad), sin
-    mezclar ritmos distintos.
+    mezclar ritmos distintos. Las aperturas fuertes/problemáticas no se
+    recomiendan aquí: se muestran como badge de estado en el repertorio.
     """
     min_games = filters.get("min_games") or 0
     colors = (
@@ -648,8 +578,6 @@ def diagnostics(user, filters, thresholds=DEFAULT_EVIDENCE):
     )
     time_classes = _diagnosis_time_classes(filters)
     result = {
-        "strong_openings": [],
-        "problematic_openings": [],
         "problem_variants": [],
         "hard_responses": [],
         "promising_variants": [],
@@ -661,17 +589,6 @@ def diagnostics(user, filters, thresholds=DEFAULT_EVIDENCE):
             color_filters = dict(filters)
             color_filters["color"] = color
             color_filters["time_class"] = time_class
-
-            rows = opening_rows(user, color_filters, thresholds, min_games)
-            for row in rows:
-                if row["verdict"] == VERDICT_STRONG:
-                    result["strong_openings"].append(
-                        _opening_item(row, color, thresholds, time_class)
-                    )
-                elif row["verdict"] == VERDICT_PROBLEMATIC:
-                    result["problematic_openings"].append(
-                        _opening_item(row, color, thresholds, time_class)
-                    )
 
             qs = filter_games(user, color_filters)
             tree = _get_tree(
@@ -736,12 +653,6 @@ def diagnostics(user, filters, thresholds=DEFAULT_EVIDENCE):
                     elif not user_turn and verdict == VERDICT_PROBLEMATIC:
                         result["hard_responses"].append(item)
 
-    result["strong_openings"].sort(
-        key=lambda item: item["score"] or 0, reverse=True
-    )
-    result["problematic_openings"].sort(
-        key=lambda item: item["score"] or 0
-    )
     result["problem_variants"].sort(key=lambda item: item["score"] or 0)
     result["hard_responses"].sort(key=lambda item: item["score"] or 0)
     result["promising_variants"].sort(
@@ -936,16 +847,19 @@ def opening_report_data(
         report_filters["opening_exact"] = opening_name
 
     min_games = report_filters.get("min_games") or 0
-    qs = filter_games(user, report_filters)
+
+    # Resumen, variantes y gráficos sin filtro de color: siempre muestran
+    # ambos colores. El filtro de color solo controla las continuaciones.
+    overview_filters = dict(report_filters)
+    overview_filters["color"] = ""
+    qs = filter_games(user, overview_filters)
 
     totals = _aggregate_all(qs)
     totals.update(aggregate_metrics(totals, thresholds))
 
-    variants = opening_rows(user, report_filters, thresholds, min_games)
+    variants = opening_rows(user, overview_filters, thresholds, min_games)
     by_color = _decorate_group(_aggregate_grouped(qs, ["user_color"]))
-    by_time_class = _decorate_group(
-        _aggregate_grouped(qs, ["time_class"])
-    )
+    evolution_chart = _evolution_chart(user, overview_filters)
 
     moves_uci = list(moves_uci or [])
     move_error = ""
@@ -975,8 +889,7 @@ def opening_report_data(
         "totals": totals,
         "variants": variants,
         "by_color": by_color,
-        "by_time_class": by_time_class,
-        "evolution": _evolution(user, report_filters),
+        "evolution_chart": evolution_chart,
         "node": node,
         "moves_uci": moves_uci,
         "moves_param": ",".join(moves_uci),

@@ -31,11 +31,9 @@
     {% endif %}
 
     <div id="opening-explorer" data-node-url="{% url 'opening_explorer_node' %}">
-        <section class="panel panel--pad-lg mt-5">
-            <form id="explorer-filters" method="get" action="{% url 'opening_explorer' %}">
-                {% include "games/_filter_fields.html" %}
-            </form>
-        </section>
+        <form id="explorer-filters" method="get" action="{% url 'opening_explorer' %}" class="mt-5">
+            {% include "games/_filter_fields.html" %}
+        </form>
 
         <p id="explorer-status" class="muted text-center mt-3"></p>
 

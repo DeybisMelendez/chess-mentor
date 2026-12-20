@@ -163,40 +163,44 @@ independiente `apply_games_retention`:
 
 ## Dashboard «Mi rendimiento en aperturas»
 
-`/aperturas/` muestra, para las partidas filtradas:
+`/aperturas/` es una vista general **sin filtro de color** (el repertorio
+muestra blancas y negras en una misma tabla):
 
-- Totales: partidas, blancas/negras (y su puntuación), puntuación, puntuación
-  esperada, **performance** (Elo de rendimiento equivalente), rating medio
-  rival, aperturas (ECO distintos), variantes nombradas, confianza.
-- **Repertorio de aperturas**: las 10 aperturas más frecuentes del usuario
-  (ambos colores, independiente del filtro de color), con frecuencia por
-  blancas/negras, puntuación y performance.
-- Aperturas más fuertes y problemáticas (solo con evidencia suficiente).
-- Tabla de rendimiento por apertura con orden por frecuencia, puntuación
-  (mayor/menor) y derrotas; columnas separadas para blancas y negras, más
-  puntuación, esperado, performance, rival medio y confianza.
-- Diagnóstico y recomendaciones de estudio, cada ítem etiquetado con su color y
-  ritmo (`time_class`).
-- Distribución por plataforma y por ritmo; evolución mensual histórica (por
-  ritmo si hay filtro de ritmo).
-- Filtros: color, plataforma, ritmo, periodo, rating del rival, apertura y
-  número mínimo de partidas. El formulario de filtros va colapsado en un
-  `<details>` (se abre automáticamente si hay filtros no por defecto) y muestra
-  en el resumen el filtro activo. **El color por defecto es «Blancas»** (se
-  juegan aperturas distintas con blancas y con negras); «Ambos» sigue
-  disponible.
-- Una leyenda «¿Cómo leer estos números?» explica Puntuación, Esperado,
-  Performance y Confianza.
+- Tarjetas de resumen: partidas, puntuación (con la esperada en el pie),
+  **performance** (Elo de rendimiento equivalente) y confianza.
+- **Repertorio de aperturas**: una sola tabla con las aperturas más frecuentes,
+  su color, partidas, puntuación, performance y un **badge de estado**
+  (Fuerte / Problemática / Neutra / Datos insuficientes), derivado del
+  rendimiento frente a lo esperado. Sustituye a las antiguas secciones
+  separadas de «Aperturas fuertes» y «Aperturas problemáticas».
+- **Recomendaciones de estudio**: continuaciones concretas detectadas a partir
+  de los movimientos reales (variantes prometedoras, variantes problemáticas,
+  respuestas difíciles del rival y posiciones poco exploradas), cada ítem
+  etiquetado con su color y ritmo (`time_class`).
+- **Gráfico de evolución** del rendimiento mensual (línea, series Blancas y
+  Negras).
+- Filtros (sin color): plataforma, ritmo, periodo, rating del rival, apertura y
+  número mínimo de partidas. El formulario va colapsado en un `<details>` (se
+  abre si hay filtros no por defecto) y muestra el resumen activo.
+- Una leyenda «¿Cómo leer estos números?» explica Puntuación, Performance,
+  Estado y Confianza.
 
 ### Reporte por apertura
 
-`/aperturas/apertura/<eco>/` muestra totales (con puntuación, esperado,
-performance y confianza), desglose por color, **rendimiento por ritmo** (tabla
-`by_time_class`), evolución mensual (del ritmo filtrado si aplica), variantes
-nombradas bajo ese ECO y una sección de **continuaciones** navegable por URL
-(`?opening=<variante>&moves=<uci,uci,...>`) con resultados, performance,
-continuaciones del rival, partidas asociadas paginadas, FEN de la posición
-(con botón «Copiar» y enlace «Analizar en Lichess») y enlace al explorador.
+`/aperturas/apertura/<eco>/` muestra un resumen (partidas, puntuación y
+performance), una tabla de **rendimiento** con filas «Ambos / Blancas /
+Negras» (partidas, V/T/D, puntuación, performance y rival medio), el
+**gráfico de evolución** mensual (blancas/negras) y una sección de
+**continuaciones** navegable por URL (`?opening=<variante>&moves=<uci,uci,...>`)
+con resultados, performance, continuaciones del rival, partidas asociadas
+paginadas, FEN de la posición (con botón «Copiar» y enlace «Analizar en
+Lichess») y enlace al explorador.
+
+El reporte mantiene todos los filtros, incluido el de color; la tabla de
+rendimiento y la evolución muestran siempre ambos colores, mientras que el
+filtro de color controla las **continuaciones** (perspectiva de quién mueve) y
+las partidas asociadas. El código ECO no se muestra en la interfaz (solo se
+conserva internamente para filtros y URLs).
 
 ## Métricas y confianza estadística
 

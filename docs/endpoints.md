@@ -87,8 +87,7 @@ Todas requieren sesión iniciada y operan solo sobre el usuario autenticado.
 
 Filtros comunes (`GET`): `color` (`w`/`b`), `platform`
 (`lichess`/`chesscom`/`pgn`), `time_class`, `date_from`, `date_to`,
-`opp_rating_min`, `opp_rating_max`, `eco`, `opening`, `min_games`, `sort`
-(`games_desc`/`score_desc`/`score_asc`/`losses_desc`).
+`opp_rating_min`, `opp_rating_max`, `eco`, `opening` y `min_games`.
 
 ### `GET /aperturas/explorador/nodo/`
 

@@ -1,0 +1,39 @@
+{% comment %}
+Tabla única del repertorio de aperturas con columna de color y badge de estado.
+Requiere en el contexto: `rows` (lista plana con `color`, `opening_name`,
+`eco`, `games`, `score`, `performance`, `verdict`) y `query_base`.
+{% endcomment %}
+{% if rows %}
+<div class="table-wrap mt-3">
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Apertura</th>
+                <th>Color</th>
+                <th>Partidas</th>
+                <th>Puntuación</th>
+                <th>Performance</th>
+                <th>Estado</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for row in rows %}
+            <tr>
+                <td>
+                    <a href="{% url 'opening_report' row.eco %}?{% if query_base %}{{ query_base }}&{% endif %}color={{ row.color }}&opening={{ row.opening_name|urlencode }}">
+                        {{ row.opening_name|default:row.eco }}
+                    </a>
+                </td>
+                <td>{% if row.color == 'w' %}Blancas{% else %}Negras{% endif %}</td>
+                <td>{{ row.games }}</td>
+                <td>{% if row.score is not None %}{{ row.score|floatformat:1 }}%{% else %}—{% endif %}</td>
+                <td>{% if row.performance is not None %}{{ row.performance|floatformat:0 }}{% else %}—{% endif %}</td>
+                <td>{% include "games/_verdict_badge.html" with verdict=row.verdict %}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% else %}
+<p class="muted text-sm mt-3">Aún no hay aperturas registradas.</p>
+{% endif %}

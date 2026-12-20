@@ -1,7 +1,7 @@
 {% comment %}
 Campos de filtro compartidos por dashboard, reporte y explorador.
-Requiere en el contexto: `filters`, `eco_options`, `has_active_filters` y
-`filters_label`.
+Requiere en el contexto: `filters`, `eco_options`, `has_active_filters`,
+`filters_label`, `show_color_filter` y `show_eco_filter`.
 {% endcomment %}
 
 <details class="filter-panel" {% if has_active_filters %}open{% endif %}>
@@ -11,6 +11,7 @@ Requiere en el contexto: `filters`, `eco_options`, `has_active_filters` y
     </summary>
 
     <div class="filter-row">
+        {% if show_color_filter %}
         <label>
             Color
             <select name="color">
@@ -19,6 +20,7 @@ Requiere en el contexto: `filters`, `eco_options`, `has_active_filters` y
                 <option value="" {% if not filters.color %}selected{% endif %}>Ambos</option>
             </select>
         </label>
+        {% endif %}
 
         <label>
             Plataforma
@@ -63,6 +65,7 @@ Requiere en el contexto: `filters`, `eco_options`, `has_active_filters` y
             <input type="number" name="opp_rating_max" min="0" max="4000" step="50" value="{% if filters.opp_rating_max is not None %}{{ filters.opp_rating_max }}{% endif %}">
         </label>
 
+        {% if show_eco_filter %}
         <label>
             Apertura
             <select name="eco">
@@ -72,6 +75,7 @@ Requiere en el contexto: `filters`, `eco_options`, `has_active_filters` y
                 {% endfor %}
             </select>
         </label>
+        {% endif %}
 
         <label>
             Partidas mínimas
