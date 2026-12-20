@@ -44,10 +44,15 @@ estilo vive en `static/style.css` (design system) y `static/drawer.css`
 
 ## Componentes de Chess Solitaire
 
+- La cabecera de la partida es un `.panel` centrado que agrupa: título de
+  jugadores, badges de meta (evento, año y color con `.badge--accent`), badges
+  de progreso (`.badge--info` con "Jugada N de M" y ⏱ tiempo) y apertura
+  (`.opening-context`). La narración del intercambio se muestra encima del
+  tablero, en el lugar del antiguo mensaje de estado.
 - `.solitaire-actions` es la barra superior del tablero de Chess Solitaire:
-  agrupa **Abandonar**, **Continuar** y **Ver resultados** arriba, para no
-  tener que bajar hasta el panel de resultado (sobre todo en móvil). En pantallas
-  de ≤480px los botones se apilan a ancho completo.
+  agrupa **Abandonar**, **Eliminar**, **Continuar** y **Ver resultados** arriba,
+  para no tener que bajar hasta el panel de resultado (sobre todo en móvil). En
+  pantallas de ≤480px los botones se apilan a ancho completo.
 - `.classification-badge` es la insignia de clasificación de una jugada
   (emoji + etiqueta). Sus modificadores (`--gold`, `--success`, `--warning`,
   `--danger`, `--muted`) usan los tokens semánticos del design system, con

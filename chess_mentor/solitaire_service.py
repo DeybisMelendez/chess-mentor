@@ -19,6 +19,7 @@ from .models import SolitaireAttempt, SolitaireSession
 from .solitaire_evaluation import (
     BLUNDER_CODE,
     UNREGISTERED_CODE,
+    classify,
     evaluate_move,
     format_evaluation,
     mate_note,
@@ -245,6 +246,89 @@ def _opening_positions(pgn_text, max_plies=START_PLY):
     return positions
 
 
+# Frases de calidad para la narración (compartidas por GM y usuario).
+_QUALITY_PHRASES = {
+    "excellent": "una jugada excelente",
+    "very_good": "una jugada muy buena",
+    "good": "una buena jugada",
+    "inaccuracy": "una imprecisión",
+    "mistake": "un error",
+    "blunder": "un grave error",
+    UNREGISTERED_CODE: "una jugada no recomendada por el motor",
+}
+
+
+def _move_label(ply, san, color):
+    """Etiqueta de una jugada: ``19. Nxf6`` (blancas) o ``19... gxf6``."""
+    number = ply // 2 + 1
+    if color == "w":
+        return f"{number}. {san}"
+    return f"{number}... {san}"
+
+
+def _quality_phrase(cpl, estimated=False):
+    """Frase natural de calidad de una jugada a partir de su CPL."""
+    if cpl == 0:
+        phrase = "la mejor jugada del motor"
+    else:
+        code, _label = classify(cpl)
+        phrase = _QUALITY_PHRASES.get(code, "una jugada")
+    if estimated:
+        phrase = f"{phrase} (estimado)"
+    return phrase
+
+
+def build_narration(
+    game, user_color, gm_position, rival_position, user_move=None
+):
+    """
+    Frase natural del último intercambio: tu jugada (opcional), la histórica
+    del GM y la respuesta del rival. Devuelve ``""`` si falta la jugada del GM
+    o la del rival (p. ej. en la apertura o en la última jugada).
+    """
+    if gm_position is None or rival_position is None:
+        return ""
+
+    gm_name = (
+        game["white_player"] if user_color == "w" else game["black_player"]
+    )
+    rival_name = (
+        game["black_player"] if user_color == "w" else game["white_player"]
+    )
+    rival_color = "b" if user_color == "w" else "w"
+
+    gm_label = _move_label(
+        gm_position["ply"], gm_position["historical_move_san"], user_color
+    )
+    rival_label = _move_label(
+        rival_position["ply"], rival_position["historical_move_san"],
+        rival_color,
+    )
+    gm_quality = _quality_phrase(gm_position["historical_cpl"])
+
+    sentences = []
+    if user_move and user_move.get("san"):
+        if user_move.get("is_historical"):
+            sentences.append(
+                f"Coincidiste con {gm_name}: {gm_label}, {gm_quality}."
+            )
+        else:
+            user_label = _move_label(
+                gm_position["ply"], user_move["san"], user_color
+            )
+            user_quality = _quality_phrase(
+                user_move.get("cpl"), user_move.get("is_estimated")
+            )
+            sentences.append(f"Jugaste {user_label}, {user_quality}.")
+            sentences.append(f"{gm_name} jugó {gm_label}, {gm_quality}.")
+    else:
+        sentences.append(f"{gm_name} jugó {gm_label}, {gm_quality}.")
+
+    sentences.append(f"{rival_name} respondió {rival_label}.")
+
+    return " ".join(sentences)
+
+
 def accuracy_from_cpl(cpl):
     """
     Precisión (0–100) estimada a partir del CPL de una jugada.
@@ -349,6 +433,35 @@ def build_page_context(session, db=None):
 
     history = build_history(session, played, attempts_by_ply, db)
 
+    gm_ply = session.current_ply - 2
+    rival_ply = session.current_ply - 1
+    gm_position = next(
+        (row for row in played if row["ply"] == gm_ply), None
+    )
+    rival_position = next(
+        (row for row in played if row["ply"] == rival_ply), None
+    )
+
+    user_move = None
+    user_history = next(
+        (
+            row for row in history
+            if row["ply"] == gm_ply and row.get("by_user")
+        ),
+        None,
+    )
+    if user_history and user_history.get("user_san"):
+        user_move = {
+            "san": user_history["user_san"],
+            "cpl": user_history.get("cpl"),
+            "is_historical": user_history.get("is_historical", False),
+            "is_estimated": user_history.get("is_estimated", False),
+        }
+
+    narration = build_narration(
+        game, session.user_color, gm_position, rival_position, user_move
+    )
+
     return {
         "session": session,
         "game": game,
@@ -367,6 +480,7 @@ def build_page_context(session, db=None):
         "opening_san": _opening_san(game.get("pgn", "")),
         "opening_positions": _opening_positions(game.get("pgn", "")),
         "moves_made": session.moves_made,
+        "narration": narration,
     }
 
 
@@ -449,6 +563,7 @@ def process_guess(session, position_id, move_uci, time_taken=None):
         }
     ]
 
+    opponent = None
     new_ply = session.current_ply + 1
     if new_ply < session.total_plies:
         opponent = db.get_position(game_id, new_ply)
@@ -482,6 +597,16 @@ def process_guess(session, position_id, move_uci, time_taken=None):
         update_fields += ["status", "finished_at", "result"]
 
     session.save(update_fields=update_fields)
+
+    user_move = {
+        "san": move_san,
+        "cpl": evaluation["cpl"],
+        "is_historical": evaluation["is_historical"],
+        "is_estimated": evaluation["is_estimated"],
+    }
+    narration = build_narration(
+        game, session.user_color, position, opponent, user_move
+    )
 
     return {
         "ply": position["ply"],
@@ -525,6 +650,7 @@ def process_guess(session, position_id, move_uci, time_taken=None):
         "next_fen": next_position["fen"] if next_position else None,
         "next_position_id": next_position["id"] if next_position else None,
         "next_ply": new_ply if not finished else None,
+        "narration": narration,
     }
 
 

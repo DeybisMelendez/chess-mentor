@@ -62,12 +62,18 @@ Las rutas de la app se definen en `chess_mentor/urls.py` y se incluyen desde
 | GET | `/solitaire/puzzle/` | `solitaire_puzzle` |
 | POST | `/solitaire/submit/` | `solitaire_submit` |
 | POST | `/solitaire/abandon/` | `solitaire_abandon` |
+| POST | `/solitaire/delete/` | `solitaire_delete` |
 | GET | `/solitaire/results/<session_id>/` | `solitaire_results` |
 
-`/solitaire/games/` acepta los parámetros de búsqueda `q` (jugador, evento o
-apertura), `result`, `year`, `eco` y `page`. Cada partida se inicia con
-`POST /solitaire/new/` enviando `game_id`; si se omite, la partida es
-aleatoria. El color siempre se asigna automáticamente.
+`/solitaire/games/` acepta los parámetros de búsqueda `q` (jugador o evento),
+`result`, `year`, `eco`, `min_moves`/`max_moves` (rango de jugadas completas)
+y `page`. Cada partida se inicia con `POST /solitaire/new/` enviando
+`game_id`; si se omite, la partida es aleatoria. El color siempre se asigna
+automáticamente.
+
+`POST /solitaire/abandon/` marca la sesión como abandonada; si aún tiene cero
+jugadas, la elimina en lugar de conservarla. `POST /solitaire/delete/` elimina
+la sesión activa (partida aún no terminada).
 
 ## Repositorio de partidas, aperturas y Opening Explorer
 
@@ -295,7 +301,8 @@ Respuesta:
     "finished": false,
     "next_fen": "...",
     "next_position_id": 124,
-    "next_ply": 18
+    "next_ply": 18,
+    "narration": "Jugaste 9. d4, una imprecisión. White Player jugó 9. h3, la mejor jugada del motor. Black Player respondió 9... Nb8."
   },
   "session_status": { "status": "active", "finished": false },
   "results_url": "/solitaire/results/1/"

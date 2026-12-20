@@ -35,7 +35,7 @@
             type="search"
             name="q"
             value="{{ filters.q }}"
-            placeholder="Jugador, evento o apertura"
+            placeholder="Jugador o evento"
         />
         <select name="result">
             <option value="">Todos los resultados</option>
@@ -63,8 +63,22 @@
             value="{{ filters.eco }}"
             placeholder="ECO (ej. C4)"
         />
+        <input
+            type="number"
+            name="min_moves"
+            value="{{ filters.min_moves }}"
+            placeholder="Jugadas mín."
+            min="1"
+        />
+        <input
+            type="number"
+            name="max_moves"
+            value="{{ filters.max_moves }}"
+            placeholder="Jugadas máx."
+            min="1"
+        />
         <button type="submit" class="btn btn--primary">Filtrar</button>
-        {% if filters.q or filters.result or filters.year or filters.eco %}
+        {% if filters.q or filters.result or filters.year or filters.eco or filters.min_moves or filters.max_moves %}
         <a href="{% url 'solitaire_games' %}" class="btn btn--ghost">Limpiar</a>
         {% endif %}
     </form>
@@ -83,6 +97,7 @@
                     <th>Negras</th>
                     <th>Evento</th>
                     <th>Año</th>
+                    <th>Jugadas</th>
                     <th>Resultado</th>
                     <th>ECO</th>
                     <th></th>
@@ -95,6 +110,7 @@
                     <td>{{ game.black_player }}</td>
                     <td>{{ game.event }}</td>
                     <td>{{ game.year|default:"—" }}</td>
+                    <td>{{ game.moves }}</td>
                     <td>{{ game.result }}</td>
                     <td>{{ game.eco|default:"—" }}</td>
                     <td>

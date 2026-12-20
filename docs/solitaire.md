@@ -244,9 +244,11 @@ Desde `/solitaire/` hay dos formas de empezar:
 - **Comenzar nueva sesión** (`POST /solitaire/new/`): elige una partida al azar
   (comportamiento original).
 - **Elegir una partida** (`GET /solitaire/games/`): lista paginada de la
-  biblioteca con filtros por jugador/evento/apertura (`q`), resultado, año y
-  ECO. Cada fila envía `POST /solitaire/new/` con `game_id`, y `start_session`
-  usa esa partida concreta. El color se sigue asignando automáticamente.
+  biblioteca con filtros por jugador o evento (`q`), resultado, año, ECO y
+  rango de jugadas completas (`min_moves`/`max_moves`). Cada fila muestra la
+  cantidad de jugadas de la partida y envía `POST /solitaire/new/` con
+  `game_id`, y `start_session` usa esa partida concreta. El color se sigue
+  asignando automáticamente.
 
 ### Flujo de entrenamiento
 
@@ -277,11 +279,15 @@ Desde `/solitaire/` hay dos formas de empezar:
 6. El tablero **no avanza solo**: el usuario revisa la posición y pulsa
    "Continuar (jugada histórica: …)" para revelar la línea y pasar al
    siguiente turno. El botón **Continuar** (y **Ver resultados** al terminar)
-   está en la barra superior `.solitaire-actions`, junto a **Abandonar**, para
-   que quede accesible sin bajar hasta el panel de resultado (sobre todo en
-   móvil). Al continuar se oculta y vacía el panel de la jugada anterior para
-   que no se mezcle con el nuevo turno.
+   está en la barra superior `.solitaire-actions`, junto a **Abandonar** y
+   **Eliminar**, para que quede accesible sin bajar hasta el panel de resultado
+   (sobre todo en móvil). Al continuar se oculta y vacía el panel de la jugada
+   anterior para que no se mezcle con el nuevo turno.
 7. Se avanza hasta el siguiente turno del usuario o el final de la partida.
+8. **Abandonar** una sesión sin jugadas la elimina (no guarda registro); con
+   jugadas la marca como abandonada y muestra los resultados parciales.
+   **Eliminar** borra la sesión activa (partida aún no terminada) desde el
+   tablero o desde el panel «Sesión en curso» de `/solitaire/`.
 
 El historial (en la partida y en los resultados) muestra, por cada ply, tu
 jugada, la histórica y la mejor del motor, cada una con su evaluación, más la
@@ -308,9 +314,23 @@ marcadores. Las evaluaciones se muestran desde la perspectiva del usuario
   la línea esperada tras tu jugada y la mejor línea. El `pv` ya está guardado
   en `acceptable_moves` y se devuelve en el envío (`user_pv`/`best_pv`). La
   línea se ajusta al ancho (wrap).
+- **Cabecera de la partida**: panel (`.panel`) centrado con la información
+  agrupada por zonas: título con los jugadores; badges con evento, año y el
+  color que juegas (`.badge--accent`); badges de progreso con **Jugada N de M** y
+  el tiempo (⏱ `N`s); y debajo la apertura (`.opening-context`).
 - **Progreso y apertura**: la cabecera muestra "Jugada N de M" (con
-  `session.total_plies`) y la secuencia de apertura completa (plies 1–15,
-  parseada del `pgn` guardado), que se ajusta en varias líneas.
+  `session.total_plies`) tanto al cargar como tras «Continuar», y la secuencia
+  de apertura completa (plies 1–15, parseada del `pgn` guardado), que se ajusta
+  en varias líneas.
+- **Narración del intercambio**: tras cada jugada se muestra, encima del
+  tablero (en el lugar del antiguo mensaje de estado), una frase natural que
+  resume lo sucedido: tu jugada (con su calidad), la jugada histórica del GM
+  (con su calidad) y la respuesta del rival. La frase se oculta al enviar una
+  nueva jugada (para no confundirla con la recién jugada) y se actualiza al
+  pulsar «Continuar». Si tu jugada coincidió con la del GM, la frase se fusiona
+  («Coincidiste con …»). La calidad usa los mismos umbrales de CPL (Excelente /
+  Muy buena / Buena / Imprecisión / Error / Error grave); las jugadas fuera del
+  top-10 se marcan como «(estimado)».
 - **Navegación de jugadas**: barra `.move-nav` **siempre visible debajo del
   tablero**, con emojis (`⏮ ◀ ▶ ⏭` y `↩ Volver`). Permite recorrer la
   **apertura** (plies 1–8), las jugadas realizadas y el turno actual. Al

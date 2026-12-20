@@ -228,12 +228,24 @@ class SolitaireDB:
         )
         return dict(row) if row else None
 
-    def _games_filter(self, search=None, year=None, result=None, eco=None):
+    def _games_filter(
+        self,
+        search=None,
+        year=None,
+        result=None,
+        eco=None,
+        min_moves=None,
+        max_moves=None,
+    ):
         """
         Construye la cláusula WHERE y los parámetros para filtrar partidas.
 
         Los nombres de columna son fijos (no vienen del usuario), así que la
         interpolación es segura; los valores viajan siempre parametrizados.
+
+        ``min_moves``/``max_moves`` se expresan en jugadas completas y se
+        convierten a ``total_plies`` (semi-jugadas): mínimo ``moves * 2`` y
+        máximo ``moves * 2 + 1`` para incluir la última jugada del rival.
         """
         clauses = []
         params = []
@@ -241,10 +253,9 @@ class SolitaireDB:
         if search:
             like = f"%{search}%"
             clauses.append(
-                "(white_player LIKE ? OR black_player LIKE ? OR event LIKE ? "
-                "OR opening LIKE ?)"
+                "(white_player LIKE ? OR black_player LIKE ? OR event LIKE ?)"
             )
-            params.extend([like, like, like, like])
+            params.extend([like, like, like])
         if year:
             clauses.append("year = ?")
             params.append(year)
@@ -254,6 +265,12 @@ class SolitaireDB:
         if eco:
             clauses.append("eco LIKE ?")
             params.append(f"{eco}%")
+        if min_moves:
+            clauses.append("total_plies >= ?")
+            params.append(min_moves * 2)
+        if max_moves:
+            clauses.append("total_plies <= ?")
+            params.append(max_moves * 2 + 1)
 
         where_sql = ("WHERE " + " AND ".join(clauses)) if clauses else ""
         return where_sql, params
@@ -264,6 +281,8 @@ class SolitaireDB:
         year=None,
         result=None,
         eco=None,
+        min_moves=None,
+        max_moves=None,
         page=1,
         page_size=20,
     ):
@@ -273,7 +292,9 @@ class SolitaireDB:
         Devuelve ``(games, total)`` donde ``total`` es el número de partidas
         que coinciden con los filtros (sin paginar).
         """
-        where_sql, params = self._games_filter(search, year, result, eco)
+        where_sql, params = self._games_filter(
+            search, year, result, eco, min_moves, max_moves
+        )
 
         count_row = self._fetchone(
             f"SELECT COUNT(*) AS total FROM games {where_sql}",

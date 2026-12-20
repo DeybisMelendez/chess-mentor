@@ -131,7 +131,7 @@ export class SolitaireSession {
     this._pending = null;
     this.locked = false;
     this.updateTurn();
-    this.setStatus("Encuentra la mejor continuación");
+    this.setStatus("");
   }
 
   /** Muestra una posición anterior en modo revisión (sin jugar). */
@@ -152,7 +152,7 @@ export class SolitaireSession {
     if (!this.reviewing) return;
     this.reviewing = false;
     this.board.setPosition(this._liveFen, false);
-    this.setStatus("Encuentra la mejor continuación");
+    this.setStatus("");
     this.updateTurn();
   }
 
@@ -174,7 +174,7 @@ export class SolitaireSession {
    * Ciclo de vida
    * ------------------------------------------------------------------ */
   start() {
-    this.setStatus("Encuentra la mejor continuación");
+    this.setStatus("");
     this.updateTurn();
 
     this.board.on("drag-start", (event) => this._handleDragStart(event));
@@ -302,7 +302,7 @@ export class SolitaireSession {
     if (this.finished) {
       this.setStatus("Partida terminada");
     } else {
-      this.setStatus("Encuentra la mejor continuación");
+      this.setStatus("");
     }
     this.updateTurn();
 

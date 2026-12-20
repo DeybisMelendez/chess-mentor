@@ -73,7 +73,14 @@ def _games_context(request, error=None):
         "num_pages": 1,
         "has_previous": False,
         "has_next": False,
-        "filters": {"q": "", "result": "", "year": "", "eco": ""},
+        "filters": {
+            "q": "",
+            "result": "",
+            "year": "",
+            "eco": "",
+            "min_moves": "",
+            "max_moves": "",
+        },
         "query_base": "",
         "error": error,
     }
@@ -86,8 +93,16 @@ def _games_context(request, error=None):
         "result": request.GET.get("result", "").strip(),
         "year": request.GET.get("year", "").strip(),
         "eco": request.GET.get("eco", "").strip(),
+        "min_moves": request.GET.get("min_moves", "").strip(),
+        "max_moves": request.GET.get("max_moves", "").strip(),
     }
     year = int(filters["year"]) if filters["year"].isdigit() else None
+    min_moves = (
+        int(filters["min_moves"]) if filters["min_moves"].isdigit() else None
+    )
+    max_moves = (
+        int(filters["max_moves"]) if filters["max_moves"].isdigit() else None
+    )
 
     try:
         requested_page = max(1, int(request.GET.get("page", 1)))
@@ -99,6 +114,8 @@ def _games_context(request, error=None):
         "year": year,
         "result": filters["result"] or None,
         "eco": filters["eco"] or None,
+        "min_moves": min_moves,
+        "max_moves": max_moves,
     }
 
     games, total = db.list_games(
@@ -117,6 +134,9 @@ def _games_context(request, error=None):
             page=requested_page,
             page_size=GAMES_PAGE_SIZE,
         )
+
+    for game in games:
+        game["moves"] = game["total_plies"] // 2
 
     query_base = urlencode(
         {key: value for key, value in filters.items() if value}
@@ -283,8 +303,23 @@ def solitaire_abandon(request):
     if not session:
         return redirect("solitaire_start")
 
+    # Si aún no se jugó ninguna jugada, no se conserva el registro.
+    if session.moves_made == 0:
+        session.delete()
+        return redirect("solitaire_start")
+
     abandon_session(session)
     return redirect("solitaire_results", session_id=session.id)
+
+
+@login_required
+@require_POST
+def solitaire_delete(request):
+    """Elimina la sesión activa (partida aún no terminada)."""
+    session = get_active_session(request.user)
+    if session:
+        session.delete()
+    return redirect("solitaire_start")
 
 
 @login_required

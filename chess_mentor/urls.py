@@ -87,6 +87,8 @@ urlpatterns = [
          name="solitaire_submit"),
     path("solitaire/abandon/", solitaire_views.solitaire_abandon,
          name="solitaire_abandon"),
+    path("solitaire/delete/", solitaire_views.solitaire_delete,
+         name="solitaire_delete"),
     path("solitaire/results/<int:session_id>/",
          solitaire_views.solitaire_results, name="solitaire_results"),
 
