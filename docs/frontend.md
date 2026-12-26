@@ -183,6 +183,20 @@ de Chessboard.js con etiqueta HTML personalizada) y **ChessJS** para la lógica.
   Tactics (además del countdown de sesión, el tiempo del puzzle actual).
 - Los contadores son texto plano en el header con los estilos existentes
   (`<strong><span id="timer">`); no requieren CSS nuevo.
+- El tiempo tardado (`time_taken`) **sobrevive a la recarga**: los modos de
+  puzzle/jugada (ciclo semanal, entrenamiento libre, Blitz por puzzle y
+  Solitaire por jugada) guardan el instante de inicio en `sessionStorage`
+  mediante el módulo `static/js/chess/timer.js` (`resumeStartTime`,
+  `elapsedSeconds`, `clearTimer`). Se persiste el instante de inicio (no los
+  segundos), de modo que se cuenta también el tiempo transcurrido durante la
+  recarga. La clave es única por ejercicio/jugada (`cm:timer:<modo>:<id>`) y
+  se limpia al enviar, saltar o avanzar para que el siguiente arranque en 0.
+  `sessionStorage` se vacía al cerrar la pestaña, evitando que un ejercicio
+  abandonado arrastre un tiempo antiguo.
+- Vision Rush no persiste sus contadores: sus fases (memorización/respuesta)
+  son del lado cliente y vuelven a empezar al recargar. El countdown de sesión
+  de Blitz tampoco lo necesita, porque `time_remaining` se guarda en el
+  servidor (`BlitzTacticsSession`).
 
 ## Layouts de los modos de puzzle
 

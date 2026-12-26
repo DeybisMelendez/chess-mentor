@@ -338,6 +338,14 @@ marcadores. Las evaluaciones se muestran desde la perspectiva del usuario
   marcadores de **tu jugada** (ámbar), la **histórica** (verde) y la **mejor**
   (violeta). En la página de resultados el replayer usa los mismos botones y
   marcadores.
+- **Perspectiva del tablero (girar)**: el botón **Girar tablero** (encima del
+  tablero, `#flip-btn`) alterna la orientación blancas/negras mediante
+  `session.board.flip()`. La orientación elegida se guarda en `sessionStorage`
+  (`cm:solitaire:orientation`) y se restaura al cargar la página, de modo que
+  recargar no la reinicia. Si no hay preferencia guardada, se usa el color del
+  jugador. Girar es solo visual: el revelado, los marcadores y el tap-to-move
+  no se ven afectados. Aplica a la pantalla de entrenamiento (no al replayer de
+  resultados, que mantiene la orientación del color del jugador).
 - **Precisión**: los resultados muestran una métrica de precisión (0–100)
   derivada del CPL medio (`accuracy_from_cpl`, curva suave).
 

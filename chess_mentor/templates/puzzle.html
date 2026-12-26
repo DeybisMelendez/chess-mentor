@@ -57,9 +57,15 @@ import {
     configureSounds,
     registerAudioUnlock,
 } from "{% static 'js/chess/index.js' %}";
+import {
+    resumeStartTime,
+    elapsedSeconds,
+    clearTimer,
+} from "{% static 'js/chess/timer.js' %}";
 
 document.addEventListener("DOMContentLoaded", () => {
     const PUZZLE_ID = "{{ puzzle.puzzle_id }}";
+    const TIMER_KEY = "cycle:" + PUZZLE_ID;
     const SUBMIT_URL = "{% url 'submit_puzzle' %}";
     const CSRF_TOKEN = "{{ csrf_token }}";
     const SOLUTION = JSON.parse(
@@ -82,10 +88,15 @@ document.addEventListener("DOMContentLoaded", () => {
     const layout = document.getElementById("puzzle-layout");
     const timerEl = document.getElementById("timer");
 
-    const startTime = Date.now();
+    // El instante de inicio se guarda en sessionStorage para no perder el
+    // tiempo transcurrido si se recarga la pagina.
+    const startTime = resumeStartTime(TIMER_KEY);
+    if (timerEl) {
+        timerEl.textContent = elapsedSeconds(startTime);
+    }
     const timerInterval = setInterval(() => {
         if (timerEl) {
-            timerEl.textContent = Math.floor((Date.now() - startTime) / 1000);
+            timerEl.textContent = elapsedSeconds(startTime);
         }
     }, 1000);
 
@@ -151,7 +162,8 @@ document.addEventListener("DOMContentLoaded", () => {
     function submit(solved) {
         session.markSubmitted(solved);
         clearInterval(timerInterval);
-        const timeTaken = Math.floor((Date.now() - startTime) / 1000);
+        const timeTaken = elapsedSeconds(startTime);
+        clearTimer(TIMER_KEY);
 
         fetch(SUBMIT_URL, {
             method: "POST",

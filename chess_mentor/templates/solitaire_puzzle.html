@@ -86,6 +86,17 @@
 
     <div class="puzzle-layout" id="puzzle-layout">
         <div class="board-column">
+            <div class="text-center">
+                <button
+                    type="button"
+                    id="flip-btn"
+                    class="btn btn--outline btn--sm"
+                    title="Girar tablero"
+                >
+                    Girar tablero
+                </button>
+            </div>
+
             {% include "chess/_board.html" with fen=fen orientation=orientation %}
 
             <div id="move-nav" class="move-nav">
@@ -236,10 +247,16 @@ import {
     configureSounds,
     registerAudioUnlock,
 } from "{% static 'js/chess/sound.js' %}";
+import {
+    resumeStartTime,
+    elapsedSeconds,
+    clearTimer,
+} from "{% static_versioned 'js/chess/timer.js' %}";
 
 document.addEventListener("DOMContentLoaded", () => {
     const SUBMIT_URL = "{% url 'solitaire_submit' %}";
     const CSRF_TOKEN = "{{ csrf_token }}";
+    const SESSION_ID = {{ session.id }};
     const USER_COLOR = "{{ user_color }}";
     const USER_COLOR_LABEL = "{{ user_color_label }}";
     const OPPONENT_COLOR_LABEL =
@@ -279,25 +296,33 @@ document.addEventListener("DOMContentLoaded", () => {
     const narrationEl = document.getElementById("narration");
     const TOTAL_MOVES = {{ total_move_number }};
 
-    let moveStartTime = Date.now();
+    /** Clave del temporizador para la jugada actual. */
+    function moveTimerKey() {
+        return "solitaire:" + SESSION_ID + ":" + currentPositionId;
+    }
+
+    // El instante de inicio se guarda en sessionStorage para no perder el
+    // tiempo transcurrido si se recarga la pagina.
+    let moveStartTime = resumeStartTime(moveTimerKey());
     let moveTimerInterval = null;
 
     /**
      * Inicia (o reanuda) el contador de tiempo del turno actual.
      *
-     * @param {boolean} reset - Si true, reinicia el tiempo a cero.
+     * @param {boolean} reset - Si true, toma el instante de inicio de la
+     *   jugada actual (persistido, o nuevo si no existe).
      */
     function startMoveTimer(reset) {
         if (reset) {
-            moveStartTime = Date.now();
-            if (moveTimerEl) moveTimerEl.textContent = "0";
+            moveStartTime = resumeStartTime(moveTimerKey());
+        }
+        if (moveTimerEl) {
+            moveTimerEl.textContent = elapsedSeconds(moveStartTime);
         }
         if (moveTimerInterval) clearInterval(moveTimerInterval);
         moveTimerInterval = setInterval(() => {
             if (moveTimerEl) {
-                moveTimerEl.textContent = Math.floor(
-                    (Date.now() - moveStartTime) / 1000,
-                );
+                moveTimerEl.textContent = elapsedSeconds(moveStartTime);
             }
         }, 1000);
     }
@@ -336,6 +361,25 @@ document.addEventListener("DOMContentLoaded", () => {
         turnEl: document.getElementById("turn-indicator"),
         promotionSelect: document.getElementById("promotion-select"),
     });
+
+    // La orientacion elegida por el usuario se guarda en sessionStorage para
+    // conservarla al recargar. Si no hay valor, manda el color del jugador.
+    const ORIENTATION_KEY = "cm:solitaire:orientation";
+    const storedOrientation = sessionStorage.getItem(ORIENTATION_KEY);
+    if (storedOrientation === "white" || storedOrientation === "black") {
+        session.board.orientation = storedOrientation;
+    }
+
+    const flipBtn = document.getElementById("flip-btn");
+    if (flipBtn) {
+        flipBtn.addEventListener("click", () => {
+            session.board.flip();
+            sessionStorage.setItem(
+                ORIENTATION_KEY,
+                session.board.orientation,
+            );
+        });
+    }
 
     /**
      * Color del texto según la clasificación.
@@ -849,7 +893,7 @@ document.addEventListener("DOMContentLoaded", () => {
     function submitGuess(uci) {
         const userFrom = uci.slice(0, 2);
         const userTo = uci.slice(2, 4);
-        const timeTaken = Math.floor((Date.now() - moveStartTime) / 1000);
+        const timeTaken = elapsedSeconds(moveStartTime);
         stopMoveTimer();
         statusEl.textContent = "Evaluando…";
         setNarration("");
@@ -876,6 +920,7 @@ document.addEventListener("DOMContentLoaded", () => {
                     return;
                 }
 
+                clearTimer(moveTimerKey());
                 const result = data.result;
                 showResult(result);
                 drawComparison(result, userFrom, userTo);

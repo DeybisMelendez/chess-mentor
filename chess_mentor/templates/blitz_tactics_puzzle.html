@@ -59,9 +59,15 @@ import {
     configureSounds,
     registerAudioUnlock,
 } from "{% static 'js/chess/index.js' %}";
+import {
+    resumeStartTime,
+    elapsedSeconds,
+    clearTimer,
+} from "{% static 'js/chess/timer.js' %}";
 
 document.addEventListener("DOMContentLoaded", () => {
     const PUZZLE_ID = "{{ puzzle.puzzle_id }}";
+    const TIMER_KEY = "blitz:" + PUZZLE_ID;
     const SUBMIT_URL = "{% url 'blitz_tactics_submit' %}";
     const CSRF_TOKEN = "{{ csrf_token }}";
     const SOLUTION = JSON.parse(
@@ -80,7 +86,9 @@ document.addEventListener("DOMContentLoaded", () => {
     /* =====================================================
      * Temporizador de la sesion
      * ===================================================== */
-    let startTime = Date.now();
+    // El instante de inicio se guarda en sessionStorage para no perder el
+    // tiempo transcurrido si se recarga la pagina.
+    let startTime = resumeStartTime(TIMER_KEY);
     let timerInterval = null;
     let puzzleTimerInterval = null;
     let timeRemaining = {{ time_remaining }};
@@ -139,12 +147,15 @@ document.addEventListener("DOMContentLoaded", () => {
 
     /** @returns {number} Segundos consumidos en el puzzle. */
     function getTimeTaken() {
-        return Math.floor((Date.now() - startTime) / 1000);
+        return elapsedSeconds(startTime);
     }
 
     /** Actualiza el tiempo consumido en el puzzle actual. */
     function startPuzzleTimer() {
         if (puzzleTimerInterval) clearInterval(puzzleTimerInterval);
+        if (puzzleTimerEl) {
+            puzzleTimerEl.textContent = getTimeTaken();
+        }
         puzzleTimerInterval = setInterval(() => {
             if (puzzleTimerEl) {
                 puzzleTimerEl.textContent = getTimeTaken();
@@ -236,6 +247,7 @@ document.addEventListener("DOMContentLoaded", () => {
         stopTimer();
 
         const timeTaken = getTimeTaken();
+        clearTimer(TIMER_KEY);
 
         fetch(SUBMIT_URL, {
             method: "POST",
