@@ -1,7 +1,7 @@
 from django.urls import path
 from django.views.generic import RedirectView
 
-from . import games_views, solitaire_views, views
+from . import games_views, group_views, solitaire_views, views
 
 urlpatterns = [
     # Home / Dashboard
@@ -91,6 +91,25 @@ urlpatterns = [
          name="solitaire_delete"),
     path("solitaire/results/<int:session_id>/",
          solitaire_views.solitaire_results, name="solitaire_results"),
+
+    # Salas de entrenamiento en vivo (multijugador)
+    path("salas/", group_views.group_session_start,
+         name="group_session_start"),
+    path("salas/crear/", group_views.group_session_create,
+         name="group_session_create"),
+    path("salas/unirse/", group_views.group_session_join,
+         name="group_session_join"),
+    path("salas/elegir-partida/", group_views.group_session_games,
+         name="group_session_games"),
+    path("salas/<str:code>/retirar/<int:participant_id>/",
+         group_views.group_session_remove, name="group_session_remove"),
+    path("salas/<str:code>/cerrar/",
+         group_views.group_session_close, name="group_session_close"),
+    path("salas/visor/<str:token>/", group_views.group_session_viewer,
+         name="group_session_viewer"),
+    path("salas/visor/<str:token>/estado/",
+         group_views.group_session_viewer_state,
+         name="group_session_viewer_state"),
 
     # Analysis
     path("analysis/", views.analysis, name="analysis"),

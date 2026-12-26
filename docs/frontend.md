@@ -123,6 +123,26 @@ estilo vive en `static/style.css` (design system) y `static/drawer.css`
 - El JS escapa los datos externos (nombres de jugadores, aperturas) antes de
   insertarlos en el DOM.
 
+## Salas de entrenamiento en vivo (visor)
+
+- **Sin AlpineJS**: el visor es una página HTML independiente
+  (`group_session_viewer.html`, no extiende `base.html` porque es público) y
+  JavaScript vanilla (`static/js/chess/group-viewer.js`). Reutiliza el
+  `<chess-board>` de solo lectura y el adaptador `Board`.
+- **Frontera segura**: el tablero muestra la posición del jugador más atrasado
+  (`min_ply`), navegable hacia atrás hasta la apertura con la barra `.move-nav`
+  (⏮ ◀ ▶ ⏭ + ↩ Volver). Nunca avanza más allá del jugador más lento.
+- **Polling**: el JS consulta `/salas/visor/<token>/estado/` cada 2,5 s
+  (`POLL_INTERVAL_MS`) y actualiza el leaderboard y las posiciones. El estado
+  inicial viaja con `json_script`.
+- **Clases nuevas** en `style.css` (sección «Salas»): `.viewer` (página a
+  pantalla completa), `.viewer__header`, `.viewer__title`, `.viewer-layout`
+  (rejilla tablero + leaderboard; una columna en <900px) y
+  `.viewer-layout__board`/`__side`. No usa `style=` inline ni colores
+  hardcodeados; todo con tokens `--cm-*`.
+- El JS escapa el nombre de usuario y cualquier dato externo antes de
+  insertarlo en el DOM.
+
 ## Tablero de ajedrez
 
 El tablero se implementa con **Chessboard Element** (`<chess-board>`, variante

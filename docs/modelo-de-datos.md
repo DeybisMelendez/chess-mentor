@@ -180,6 +180,31 @@ ver la sesión** contra el análisis vigente (ver
 | `time_taken` | Tiempo en segundos que tardó el usuario en elegir la jugada. |
 | `created_at` | Marca de tiempo. |
 
+## Salas de entrenamiento en vivo
+
+**`GroupSession`** — sala multijugador sobre Chess Solitaire.
+
+| Campo | Descripción |
+| --- | --- |
+| `host` | Usuario que creó la sala. |
+| `code` | Código corto de unión (único, indexado). |
+| `viewer_token` | Token largo aleatorio del visor público (único, indexado). |
+| `game_id`, `game_fingerprint` | Partida compartida (id + identidad estable). |
+| `user_color` | Color que juegan todos los participantes (`w`/`b`). |
+| `status` | `waiting`, `live` o `finished`. |
+| `created_at`, `started_at`, `finished_at` | Marcas de tiempo. |
+
+**`GroupParticipant`** — jugador unido a una sala.
+
+| Campo | Descripción |
+| --- | --- |
+| `group_session` | FK a la sala. |
+| `user` | FK al usuario. |
+| `solitaire_session` | OneToOne a su sesión individual (creada al unirse). |
+| `joined_at` | Marca de tiempo. |
+
+Único por `(group_session, user)`. Ver [salas.md](./salas.md).
+
 ## Repositorio central de partidas y aperturas
 
 **`ExternalAccount`** — cuenta de Lichess o Chess.com del usuario.

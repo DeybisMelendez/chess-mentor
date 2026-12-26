@@ -21,6 +21,8 @@ entrena-chess/
 │   │   ├── stats.py       # Métricas puras y diagnóstico
 │   │   └── report.py      # Filtros, agregados, dashboard y explorador
 │   ├── solitaire_views.py # Vistas de Chess Solitaire
+│   ├── group_service.py   # Lógica de salas de entrenamiento en vivo
+│   ├── group_views.py     # Vistas de salas y visor público
 │   ├── urls.py            # Rutas de la app
 │   ├── forms.py           # Formulario de configuración del plan
 │   ├── admin.py           # Registro de modelos en el admin

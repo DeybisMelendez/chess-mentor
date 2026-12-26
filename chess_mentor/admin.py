@@ -4,7 +4,8 @@ from django.contrib.auth import get_user_model
 from .models import (ActiveExercise, BlitzTacticsAttempt, BlitzTacticsSession,
                      ChessGame, Document, DocumentCategory, DocumentTag, Elo,
                      EloSnapshot, ExternalAccount, FreeActiveExercise,
-                     FreePuzzleAttempt, ImportedGameId, MonthlyOpeningStat,
+                     FreePuzzleAttempt, GroupParticipant, GroupSession,
+                     ImportedGameId, MonthlyOpeningStat,
                      PuzzleAttempt, RetryPuzzle, SolitaireAttempt,
                      SolitaireSession, SyncRun, Theme, ThemeCategory,
                      ThemeElo, TrainingCycle, TrainingCycleTheme,
@@ -435,6 +436,42 @@ class SolitaireAttemptAdmin(admin.ModelAdmin):
     autocomplete_fields = ("session",)
     date_hierarchy = "created_at"
     list_select_related = ("session", "session__user")
+
+
+@admin.register(GroupSession)
+class GroupSessionAdmin(admin.ModelAdmin):
+    list_display = (
+        "code",
+        "host",
+        "user_color",
+        "status",
+        "created_at",
+    )
+    list_filter = ("status", "user_color", "created_at")
+    search_fields = ("code", "host__username", "host__email")
+    readonly_fields = ("code", "viewer_token", "created_at", "started_at")
+    autocomplete_fields = ("host",)
+    date_hierarchy = "created_at"
+    list_select_related = ("host",)
+
+
+@admin.register(GroupParticipant)
+class GroupParticipantAdmin(admin.ModelAdmin):
+    list_display = (
+        "group_session",
+        "user",
+        "solitaire_session",
+        "joined_at",
+    )
+    search_fields = (
+        "group_session__code",
+        "user__username",
+        "user__email",
+    )
+    readonly_fields = ("joined_at",)
+    autocomplete_fields = ("group_session", "user", "solitaire_session")
+    date_hierarchy = "joined_at"
+    list_select_related = ("group_session", "user", "solitaire_session")
 
 
 @admin.register(ExternalAccount)

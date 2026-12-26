@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="color-scheme" content="dark">
+    <meta name="theme-color" content="#0b0f14">
+    <meta name="robots" content="noindex, nofollow">
+    {% load static %}
+    {% load static_version %}
+    <link rel="stylesheet" href="{% static_versioned 'style.css' %}">
+    {% include "chess/_board_scripts.html" %}
+    <title>Visor de sala</title>
+</head>
+<body class="viewer" data-state-url="{{ state_url }}">
+    <header class="viewer__header">
+        {% if state.game %}
+        <h1 class="viewer__title">
+            {{ state.game.white_player }} vs {{ state.game.black_player }}
+        </h1>
+        <div class="row-center row-wrap">
+            {% if state.game.event %}<span class="badge">{{ state.game.event }}</span>{% endif %}
+            {% if state.game.year %}<span class="badge">{{ state.game.year }}</span>{% endif %}
+            <span class="badge badge--accent">{{ state.group_status_label }}</span>
+        </div>
+        {% else %}
+        <h1 class="viewer__title">Visor de sala</h1>
+        {% endif %}
+    </header>
+
+    {% if state.game %}
+    <main class="viewer-layout">
+        <div class="viewer-layout__board">
+            <div class="board-wrap">
+                <chess-board
+                    id="viewer-board"
+                    position="{{ live_fen }}"
+                    orientation="{{ state.orientation }}"
+                    aria-label="Posición actual de la sala"
+                ></chess-board>
+                <div id="viewer-nav" class="move-nav mt-3">
+                    <button type="button" id="viewer-first" class="move-nav__btn" title="Inicio" aria-label="Inicio">⏮</button>
+                    <button type="button" id="viewer-prev" class="move-nav__btn" title="Anterior" aria-label="Jugada anterior">◀</button>
+                    <span id="viewer-nav-info" class="move-nav__info muted text-sm"></span>
+                    <button type="button" id="viewer-next" class="move-nav__btn" title="Siguiente" aria-label="Jugada siguiente">▶</button>
+                    <button type="button" id="viewer-last" class="move-nav__btn" title="Final" aria-label="Final">⏭</button>
+                    <button type="button" id="viewer-live" class="move-nav__btn move-nav__btn--text hidden" title="Volver a la posición en vivo">↩ Volver</button>
+                </div>
+            </div>
+            <p class="muted text-sm text-center">
+                Posición del jugador más atrasado (frontera segura).
+            </p>
+        </div>
+
+        <div class="viewer-layout__side">
+            <div class="table-wrap">
+                <table class="table viewer-table">
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>Jugador</th>
+                            <th>Estado</th>
+                            <th>Jugada</th>
+                            <th>Precisión</th>
+                            <th>CPL</th>
+                            <th>Aceptables</th>
+                            <th>GM</th>
+                            <th>Tiempo</th>
+                        </tr>
+                    </thead>
+                    <tbody id="viewer-leaderboard"></tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+    {% else %}
+    <main class="page">
+        <p class="text-warning text-center">La partida de esta sala ya no está disponible.</p>
+    </main>
+    {% endif %}
+
+    {{ state|json_script:"viewer-data" }}
+
+    <script type="module">
+        import { initGroupViewer } from "{% static_versioned 'js/chess/group-viewer.js' %}";
+        document.addEventListener("DOMContentLoaded", () => initGroupViewer());
+    </script>
+</body>
+</html>

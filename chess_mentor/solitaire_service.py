@@ -83,16 +83,18 @@ def resolve_game(session, db=None):
     return db.get_game(session.game_id)
 
 
-def _create_session_from_game(user, game, db, rng=random):
+def _create_session_from_game(user, game, db, rng=random, color=None):
     """
     Crea una sesión a partir de una partida concreta.
 
-    Elige el color del ganador (o aleatorio en tablas) y deja la sesión en el
-    primer ply del usuario (16 si juega blancas, 17 si juega negras).
+    Elige el color del ganador (o aleatorio en tablas) a menos que ``color``
+    venga indicado (p. ej. fijado por una sala). Deja la sesión en el primer
+    ply del usuario (16 si juega blancas, 17 si juega negras).
 
     Devuelve ``None`` si la partida no permite un estado inicial válido.
     """
-    color = select_color(game["result"], rng)
+    if color not in ("w", "b"):
+        color = select_color(game["result"], rng)
     start_ply = START_PLY if color == "w" else START_PLY + 1
 
     if start_ply >= game["total_plies"]:
@@ -113,13 +115,14 @@ def _create_session_from_game(user, game, db, rng=random):
     )
 
 
-def start_session(user, game_id=None, rng=random):
+def start_session(user, game_id=None, rng=random, color=None):
     """
     Crea una nueva sesión.
 
     Si ``game_id`` se indica, entrena esa partida concreta; si no, elige una
-    partida al azar (comportamiento por defecto). En ambos casos el color se
-    asigna automáticamente con ``select_color``.
+    partida al azar (comportamiento por defecto). El color se asigna
+    automáticamente con ``select_color`` salvo que ``color`` venga indicado
+    (p. ej. fijado por una sala de entrenamiento en vivo).
     """
     db = SolitaireDB()
     if not db.is_available():
@@ -133,7 +136,7 @@ def start_session(user, game_id=None, rng=random):
         if game is None:
             raise SolitaireUnavailable("La partida seleccionada no existe.")
 
-        session = _create_session_from_game(user, game, db, rng)
+        session = _create_session_from_game(user, game, db, rng, color)
         if session is None:
             raise SolitaireUnavailable(
                 "La partida seleccionada no es válida para entrenar."
@@ -145,7 +148,7 @@ def start_session(user, game_id=None, rng=random):
         if not game:
             break
 
-        session = _create_session_from_game(user, game, db, rng)
+        session = _create_session_from_game(user, game, db, rng, color)
         if session is not None:
             return session
 

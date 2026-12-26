@@ -805,6 +805,123 @@ class SolitaireAttempt(models.Model):
         return f"Solitaire attempt - {self.move_uci} (ply {self.ply})"
 
 
+class GroupSession(models.Model):
+    """
+    Sala de entrenamiento en vivo (multijugador) sobre Chess Solitaire.
+
+    Agrupa a varios jugadores que entrenan la **misma** partida y el mismo
+    color, cada uno a su ritmo. El visor (URL pública con ``viewer_token``)
+    muestra la posición del jugador más atrasado para no revelar jugadas
+    futuras a nadie.
+    """
+    STATUS_WAITING = "waiting"
+    STATUS_LIVE = "live"
+    STATUS_FINISHED = "finished"
+    STATUS_CHOICES = [
+        (STATUS_WAITING, "Esperando"),
+        (STATUS_LIVE, "En vivo"),
+        (STATUS_FINISHED, "Terminada"),
+    ]
+    COLOR_CHOICES = [
+        ("w", "Blancas"),
+        ("b", "Negras"),
+    ]
+
+    host = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="hosted_group_sessions",
+        help_text="Usuario que creó la sala",
+    )
+    code = models.CharField(
+        max_length=12,
+        unique=True,
+        db_index=True,
+        help_text="Código corto para que los jugadores se unan",
+    )
+    viewer_token = models.CharField(
+        max_length=64,
+        unique=True,
+        db_index=True,
+        help_text="Token largo aleatorio del visor público (no adivinable)",
+    )
+    game_id = models.PositiveIntegerField(
+        help_text="ID de la partida en solitaire_games.sqlite3"
+    )
+    game_fingerprint = models.CharField(
+        max_length=40,
+        blank=True,
+        default="",
+        db_index=True,
+        help_text="Fingerprint estable de la partida compartida",
+    )
+    user_color = models.CharField(
+        max_length=1,
+        choices=COLOR_CHOICES,
+        help_text="Color que juegan todos los participantes",
+    )
+    status = models.CharField(
+        max_length=12,
+        choices=STATUS_CHOICES,
+        default=STATUS_WAITING,
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    started_at = models.DateTimeField(null=True, blank=True)
+    finished_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        indexes = [
+            models.Index(fields=["host", "created_at"]),
+        ]
+
+    def __str__(self):
+        return f"Sala {self.code} - {self.host}"
+
+
+class GroupParticipant(models.Model):
+    """
+    Jugador unido a una sala; referencia su sesión individual de Solitaire.
+
+    La sesión se crea al unirse, con la partida y el color fijados por la
+    sala. Único por ``(group_session, user)``: un usuario no puede unirse dos
+    veces a la misma sala.
+    """
+    group_session = models.ForeignKey(
+        GroupSession,
+        on_delete=models.CASCADE,
+        related_name="participants",
+    )
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="group_participations",
+    )
+    solitaire_session = models.OneToOneField(
+        SolitaireSession,
+        on_delete=models.CASCADE,
+        null=True,
+        blank=True,
+        related_name="group_participation",
+        help_text="Sesión individual del jugador dentro de la sala",
+    )
+    joined_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["group_session", "user"],
+                name="unique_group_participant",
+            )
+        ]
+        indexes = [
+            models.Index(fields=["group_session"]),
+        ]
+
+    def __str__(self):
+        return f"{self.user} en sala {self.group_session.code}"
+
+
 class ExternalAccount(models.Model):
     """
     Cuenta externa de partidas vinculada por un usuario (Lichess o Chess.com).

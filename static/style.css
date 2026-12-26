@@ -2420,6 +2420,45 @@ chess-board::part(board) {
 }
 
 /* --------------------------------------------------------------------------
+   19c. Salas de entrenamiento en vivo (visor)
+   -------------------------------------------------------------------------- */
+.viewer {
+  padding: var(--cm-space-4);
+}
+
+.viewer__header {
+  margin: 0 auto var(--cm-space-5);
+  text-align: center;
+}
+
+.viewer__title {
+  font-size: 1.75rem;
+}
+
+/* Dos columnas en pantallas grandes: tablero a la izquierda y leaderboard a
+   la derecha. El visor no vive dentro de .page, asi que se usa un media
+   query en lugar de una container query. */
+.viewer-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--cm-space-5);
+  align-items: start;
+  max-width: 1400px;
+  margin: 0 auto;
+}
+
+.viewer-layout__board,
+.viewer-layout__side {
+  min-width: 0;
+}
+
+@media (min-width: 900px) {
+  .viewer-layout {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+  }
+}
+
+/* --------------------------------------------------------------------------
    20. Responsive
    -------------------------------------------------------------------------- */
 @media (max-width: 992px) {

@@ -75,6 +75,23 @@ automáticamente.
 jugadas, la elimina en lugar de conservarla. `POST /solitaire/delete/` elimina
 la sesión activa (partida aún no terminada).
 
+## Salas de entrenamiento en vivo
+
+El panel (`/salas/`) requiere sesión iniciada; el visor es público (por token).
+
+| Método | Ruta | Vista (`name`) | Descripción |
+| --- | --- | --- | --- |
+| GET | `/salas/` | `group_session_start` | Panel: crear, unirse y listar salas. |
+| GET | `/salas/elegir-partida/` | `group_session_games` | Navegador de partidas para crear una sala (filtros y paginación como Solitaire). |
+| POST | `/salas/crear/` | `group_session_create` | Crea una sala (`game_id` opcional; aleatoria por defecto). |
+| POST | `/salas/unirse/` | `group_session_join` | Une al usuario con un `code` y crea su sesión. |
+| POST | `/salas/<code>/retirar/<participant_id>/` | `group_session_remove` | El anfitrión retira a un jugador. |
+| POST | `/salas/<code>/cerrar/` | `group_session_close` | El anfitrión cierra la sala. |
+| GET | `/salas/visor/<token>/` | `group_session_viewer` | Visor público (HTML). |
+| GET | `/salas/visor/<token>/estado/` | `group_session_viewer_state` | JSON del visor para el polling. |
+
+Ver [salas.md](./salas.md) para el detalle.
+
 ## Repositorio de partidas, aperturas y Opening Explorer
 
 Todas requieren sesión iniciada y operan solo sobre el usuario autenticado.

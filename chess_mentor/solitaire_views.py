@@ -60,7 +60,7 @@ def _start_context(request, error=None):
 GAMES_PAGE_SIZE = 20
 
 
-def _games_context(request, error=None):
+def games_context(request, error=None):
     """Contexto de la página para elegir una partida concreta."""
     db = SolitaireDB()
     available = db.is_available()
@@ -166,7 +166,7 @@ def solitaire_start(request):
 @login_required
 def solitaire_games(request):
     """Listado de partidas para elegir una concreta."""
-    return render(request, "solitaire_games.html", _games_context(request))
+    return render(request, "solitaire_games.html", games_context(request))
 
 
 @login_required
@@ -187,7 +187,7 @@ def solitaire_new(request):
             return render(
                 request,
                 "solitaire_games.html",
-                _games_context(
+                games_context(
                     request, error="La partida seleccionada no es válida."
                 ),
             )
@@ -199,7 +199,7 @@ def solitaire_new(request):
             return render(
                 request,
                 "solitaire_games.html",
-                _games_context(request, error=str(exc)),
+                games_context(request, error=str(exc)),
             )
         return render(
             request,

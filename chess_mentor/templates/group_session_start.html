@@ -1,0 +1,199 @@
+{% extends "base.html" %}
+{% block title %}Salas de entrenamiento{% endblock %}
+
+{% block content %}
+<article>
+    <header class="text-center">
+        <h2>Salas de entrenamiento</h2>
+        <p class="muted">
+            Crea una sala para que varios jugadores entrenen la misma partida
+            de Chess Solitaire, cada uno desde su dispositivo. El visor muestra
+            la posición del jugador más atrasado en una pantalla grande.
+        </p>
+    </header>
+
+    {% if error %}
+    <p class="text-red text-center mt-3">{{ error }}</p>
+    {% endif %}
+
+    {% if not library_available %}
+    <div class="panel panel--pad-lg mt-5">
+        <p class="text-warning">
+            <strong>La biblioteca de partidas no está preparada.</strong>
+        </p>
+        <p>Genera la base de datos con:</p>
+        <pre class="mono text-sm">python manage.py prepare_solitaire_games --pgn morphy.pgn --stockfish /ruta/stockfish</pre>
+    </div>
+    {% else %}
+    <div class="cols cols-2 mt-5">
+        <section class="panel panel--pad-lg">
+            <h4>Crear sala</h4>
+            <div class="row row-wrap mt-3">
+                <form method="post" action="{% url 'group_session_create' %}">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn--primary">
+                        Crear sala aleatoria
+                    </button>
+                </form>
+                <a href="{% url 'group_session_games' %}" class="btn btn--outline">
+                    Elegir partida
+                </a>
+            </div>
+            <p class="muted text-sm mt-3">
+                "Crear sala aleatoria" elige una partida al azar. Usa
+                "Elegir partida" para escoger una concreta de la biblioteca.
+                Todos los jugadores entrenan la misma partida y el mismo color.
+            </p>
+        </section>
+
+        <section class="panel panel--pad-lg">
+            <h4>Unirse a una sala</h4>
+            <form method="post" action="{% url 'group_session_join' %}" class="filter-row mt-3">
+                {% csrf_token %}
+                <label>
+                    Código
+                    <input
+                        type="text"
+                        name="code"
+                        maxlength="12"
+                        required
+                        placeholder="ABC123"
+                        autocomplete="off"
+                    >
+                </label>
+                <button type="submit" class="btn btn--primary">Unirse</button>
+            </form>
+            <p class="muted text-sm mt-3">
+                Al unirte empiezas tu partida de Solitaire sobre la partida de la sala.
+            </p>
+        </section>
+    </div>
+
+    {% if hosted %}
+    <section class="mt-6">
+        <h4>Mis salas</h4>
+        {% for group in hosted %}
+        <div class="panel panel--pad-lg mt-3">
+            <div class="row row-between row-wrap">
+                <h4 class="m-0">
+                    Sala <span class="badge badge--accent">{{ group.code }}</span>
+                </h4>
+                <span class="muted text-sm">
+                    {{ group.get_status_display }}
+                    · {{ group.player_count }} jugador(es)
+                </span>
+            </div>
+            <p class="mt-3 mb-0">
+                <span class="muted text-sm">Visor (pantalla grande):</span>
+                <a href="{% url 'group_session_viewer' group.viewer_token %}" target="_blank" rel="noopener">
+                    {{ group.viewer_url }}
+                </a>
+            </p>
+            <p class="muted text-sm mt-3 mb-0">
+                Comparte el código <strong>{{ group.code }}</strong> para que
+                se unan los jugadores.
+            </p>
+
+            {% if group.participant_list %}
+            <div class="table-wrap mt-3">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>Jugador</th>
+                            <th>Unido</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for participant in group.participant_list %}
+                        <tr>
+                            <td>{{ participant.user.username }}</td>
+                            <td>{{ participant.joined_at|date:"d/m/Y H:i" }}</td>
+                            <td>
+                                {% if participant.user_id != group.host_id %}
+                                <form
+                                    method="post"
+                                    action="{% url 'group_session_remove' group.code participant.id %}"
+                                    class="inline-form"
+                                >
+                                    {% csrf_token %}
+                                    <button type="submit" class="btn btn--ghost btn--sm">
+                                        Retirar
+                                    </button>
+                                </form>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <p class="empty-state mt-3">Aún no se ha unido ningún jugador.</p>
+            {% endif %}
+
+            <div class="row row-wrap mt-3">
+                {% if group.status != 'finished' %}
+                    {% if group.host_can_continue %}
+                    <a href="{% url 'solitaire_puzzle' %}" class="btn btn--primary">
+                        Continuar partida
+                    </a>
+                    {% else %}
+                    <form method="post" action="{% url 'group_session_join' %}">
+                        {% csrf_token %}
+                        <input type="hidden" name="code" value="{{ group.code }}">
+                        <button type="submit" class="btn btn--primary">
+                            Jugar en esta sala
+                        </button>
+                    </form>
+                    {% endif %}
+                {% endif %}
+                <a href="{% url 'group_session_viewer' group.viewer_token %}" target="_blank" rel="noopener" class="btn btn--outline">
+                    Abrir visor
+                </a>
+                {% if group.status != 'finished' %}
+                <form method="post" action="{% url 'group_session_close' group.code %}">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn--ghost">Cerrar sala</button>
+                </form>
+                {% endif %}
+            </div>
+        </div>
+        {% endfor %}
+    </section>
+    {% endif %}
+
+    {% if participations %}
+    <section class="mt-6">
+        <h4>Salas en las que participo</h4>
+        <div class="table-wrap mt-3">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Código</th>
+                        <th>Anfitrión</th>
+                        <th>Estado</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for group in participations %}
+                    <tr>
+                        <td><span class="badge badge--accent">{{ group.code }}</span></td>
+                        <td>{{ group.host.username }}</td>
+                        <td>{{ group.get_status_display }}</td>
+                        <td>
+                            <a href="{% url 'solitaire_puzzle' %}" class="btn btn--ghost btn--sm">
+                                Continuar
+                            </a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+    {% endif %}
+    {% endif %}
+</article>
+{% endblock %}

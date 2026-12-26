@@ -13,6 +13,8 @@ público de puzzles de **Lichess**.
 - **Ciclo de entrenamiento semanal** con Elo global y Elo por tema.
 - **Chess Solitaire**: reproduce partidas históricas y compara tus jugadas con
   el gran maestro y con Stockfish.
+- **Salas de entrenamiento en vivo**: varios jugadores entrenan la misma
+  partida, cada uno desde su dispositivo, con un visor de pantalla grande.
 - **Blitz Tactics** (estilo Puzzle Rush/Puzzle Storm): contrarreloj con fallos.
 - **Vision Rush**: ejercicios de percepción del tablero generados al vuelo.
 - **Entrenamiento libre**: puzzles por tema y dificultad, sin afectar el Elo.
@@ -41,6 +43,7 @@ público de puzzles de **Lichess**.
 | [modelo-de-datos.md](./modelo-de-datos.md) | Modelos, relaciones y sistema Elo. |
 | [modos-de-entrenamiento.md](./modos-de-entrenamiento.md) | Ciclo semanal, Blitz, Vision Rush, entrenamiento libre y documentos. |
 | [solitaire.md](./solitaire.md) | Chess Solitaire: preparación offline con Stockfish, base y entrenamiento. |
+| [salas.md](./salas.md) | Salas de entrenamiento en vivo (multijugador) y visor de pantalla grande. |
 | [aperturas.md](./aperturas.md) | Repositorio central de partidas, importación Lichess/Chess.com, retención, análisis de aperturas y Opening Explorer. |
 | [frontend.md](./frontend.md) | Design system, tablero, drawer y estáticos. |
 | [endpoints.md](./endpoints.md) | Rutas y endpoints JSON. |
