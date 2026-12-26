@@ -10,7 +10,7 @@
 
 import { Board } from "./board.js";
 
-const POLL_INTERVAL_MS = 2500;
+const POLL_INTERVAL_MS = 10000;
 
 function escapeHtml(value) {
     if (value === null || value === undefined) return "";

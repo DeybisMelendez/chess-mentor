@@ -6,7 +6,7 @@ cada uno desde su dispositivo y a su propio ritmo, mientras un **visor de
 pantalla grande** muestra el estado de la sala.
 
 No se introduce infraestructura nueva: el visor se actualiza por **polling**
-(JSON cada 2–3 s) y el jugador usa la pantalla de Chess Solitaire **sin
+(JSON cada 10 s) y el jugador usa la pantalla de Chess Solitaire **sin
 cambios**.
 
 ## Concepto
@@ -77,7 +77,7 @@ Las constantes viven en `chess_mentor/group_service.py` (sin ajustes de
 | `CODE_ALPHABET` | `A-Z` + `2-9` (sin confundibles) | Alfabeto del código de unión. |
 | `CODE_LENGTH` | `6` | Longitud del código. |
 | `VIEWER_TOKEN_BYTES` | `32` | Entropía del token público. |
-| `POLL_INTERVAL_MS` | `2500` | Polling del visor (en `group-viewer.js`). |
+| `POLL_INTERVAL_MS` | `10000` | Polling del visor (en `group-viewer.js`). |
 
 ## Limitaciones conocidas
 

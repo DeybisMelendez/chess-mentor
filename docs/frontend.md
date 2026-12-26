@@ -132,7 +132,7 @@ estilo vive en `static/style.css` (design system) y `static/drawer.css`
 - **Frontera segura**: el tablero muestra la posición del jugador más atrasado
   (`min_ply`), navegable hacia atrás hasta la apertura con la barra `.move-nav`
   (⏮ ◀ ▶ ⏭ + ↩ Volver). Nunca avanza más allá del jugador más lento.
-- **Polling**: el JS consulta `/salas/visor/<token>/estado/` cada 2,5 s
+- **Polling**: el JS consulta `/salas/visor/<token>/estado/` cada 10 s
   (`POLL_INTERVAL_MS`) y actualiza el leaderboard y las posiciones. El estado
   inicial viaja con `json_script`.
 - **Clases nuevas** en `style.css` (sección «Salas»): `.viewer` (página a
